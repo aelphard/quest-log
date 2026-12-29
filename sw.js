@@ -1,5 +1,5 @@
 // Uygulamayı telefona kaydeder, internet yoksa bu kopyadan açar ve bildirimleri gösterir.
-const C='quest-log-v3',FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
+const C='quest-log-v5',FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('quest-log-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -20,7 +20,7 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
   let plan=[],from=0,test=0,last=null;
   try{[plan,from,test,last]=[await get('plan')||[],await get('shown')||0,await get('test')||0,await get('last')]}catch{}
   const now=Date.now(),lim=now+18e4;
-  if(now-test<6e5){await set('test',0);return show('Quest log','Bildirimler çalışıyor.','test')}
+  if(now-test<6e5){await set('test',0);return show('QuestLog','Bildirimler çalışıyor.','test')}
   const due=plan.filter(x=>x.t<=lim&&x.t>Math.max(from,now-1728e5));
   if(due.length){
     const one=[...new Map(due.map(x=>[x.id,x])).values()];
@@ -30,7 +30,7 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
     return}
   // iPhone her dürtmede bir bildirim gösterilmesini şart koşar.
   if(last)return show(last.title,last.body,last.id,last.id);
-  return show('Quest log','Görevlerine göz atma zamanı.','genel')})()));
+  return show('QuestLog','Görevlerine göz atma zamanı.','genel')})()));
 self.addEventListener('notificationclick',e=>{e.notification.close();const id=e.notification.data?.id||'';
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(c=>{
     if(c[0]){c[0].postMessage({open:id});return c[0].focus()}

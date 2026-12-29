@@ -1,6 +1,6 @@
 {
- "name": "Quest log",
- "short_name": "Quest log",
+ "name": "QuestLog",
+ "short_name": "QuestLog",
  "lang": "tr",
  "start_url": "./",
  "scope": "./",

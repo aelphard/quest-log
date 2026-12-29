@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-tema="buro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quest log</title>
+<title>QuestLog</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <meta name="theme-color" content="#243a44">
-<script>{let t="buro";try{t=localStorage.getItem("quest-log-tema")||t}catch{}document.documentElement.dataset.tema=t==="kuzey"?t:"buro"}</script>
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Quest log">
+<meta name="apple-mobile-web-app-title" content="QuestLog">
 <style>
 :root{--bg:#14171a;--up:#1f2428;--line:#444d52;--ink:#eceae4;--soft:#a9b1b3;--sun:#a9d3dc;--hot:#f0806f}
 *{box-sizing:border-box;min-width:0}
@@ -75,7 +75,7 @@ h1{font-size:38px}
 <path d="M122 200h18v10h-18z" fill="#1a1a1a"/><path d="M54 218h16v14H54zM76 218h16v14H76zM98 218h16v14H98z" fill="#c3c8c6"/><path d="M120 218h16v14h-16z" fill="#9c2a1c"/><path d="M160 216h48v18h-48z" fill="#e4ebea"/><path d="M184 234l12-14" stroke="#9c2a1c" stroke-width="2"/>
 <path d="M256 240V200" stroke="#111" stroke-width="4"/><path d="M247 180h18v24h-18z" fill="#111"/><path d="M249 184h14M249 189h14M249 194h14" stroke="#87908f" stroke-width="2"/><path d="M240 238h32v6h-32z" fill="#111"/></svg>
 <svg id="hill" aria-hidden="true"></svg>
-<div class="wrap"><div><h1>Quest log</h1><p id="next">Görevler yükleniyor…</p></div><button id="new" class="go" disabled>Yeni görev</button></div>
+<div class="wrap"><div><h1>QuestLog</h1><p id="next">Görevler yükleniyor…</p></div><button id="new" class="go" disabled>Yeni görev</button></div>
 <div id="flags"></div>
 </header>
 
@@ -108,7 +108,7 @@ h2 span{order:2}
 .more dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0 0 12px;padding-block:10px;border-block:1px solid var(--line)}
 .more dt{color:var(--soft)}.more dd{margin:0}
 .more label{display:flex;gap:10px;align-items:center;min-height:44px;overflow-wrap:anywhere}
-.more input{flex:none;width:22px;height:22px;accent-color:var(--sun)}
+.more input[type=checkbox]{flex:none;width:24px;height:24px;accent-color:var(--sun)}
 .rem{border-top:1px solid var(--line);margin-top:10px;padding-top:12px}.more .rem p{margin:0 0 4px}.rem .btns{margin-top:6px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .btns button:not(.go),#fdel{border:1px solid var(--line)}
@@ -116,19 +116,22 @@ h2 span{order:2}
 .del{color:var(--hot)}
 #soon div{display:flex;align-items:center;gap:12px;justify-content:space-between;border-bottom:1px solid #2b3236;padding:8px}
 #soon p{margin:0;overflow-wrap:anywhere}#soon small{display:block;font-size:15px;color:var(--soft)}
-#soon button,#foot button:not(#tema button){flex:none;border:1px solid var(--line)}
+#soon button,#foot button{flex:none;border:1px solid var(--line)}
 #foot{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:var(--soft)}#foot p{max-width:62ch;margin:0 0 12px}
 #foot summary{min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:700;cursor:pointer}#foot summary::before{content:"+";width:20px}#foot details[open] summary::before{content:"–"}
 #foot form{display:grid;gap:12px;grid-template-columns:1fr}#foot .go{border:0}#foot #stat{margin-bottom:8px}
 #foot li button{margin-top:6px}#foot li{margin-bottom:8px}#foot ol{padding-left:22px;max-width:62ch}#foot b{color:var(--ink)}
 .why{border-left:0;margin:0 0 12px}.why b{display:block;font-weight:400;font-size:15px;color:var(--soft)}.why span{display:block;margin-bottom:8px;overflow-wrap:anywhere}
+.chk>div{display:flex;align-items:center;border-bottom:1px solid #d3dbda}.chk label{flex:1}.chk>div button{flex:none;width:44px;padding:0;font-size:22px;color:var(--soft)}
+.chk .ok span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--soft)}
+.add{display:flex;gap:8px;margin-top:10px}.add input{flex:1;margin:0;width:auto;height:46px;background:#fff;color:#152024;border:1px solid var(--line);font-size:17px}.add button{flex:none;width:46px;padding:0;font-size:24px;border:1px solid var(--line)}
 [data-tema=buro] .quest{--ink:#152024;--soft:#3d4e52;--line:#7f9194;--sun:#152024;--hot:#8f2417;background:#b9c7c8;color:var(--ink);border:0;margin:0 0 8px}
 [data-tema=buro] h2{margin-bottom:10px}[data-tema=buro] h2 span{font-family:"Courier Prime",monospace}
 [data-tema=buro] .quest.done{background:#8b9b9d;--soft:#22302f}
 [data-tema=buro] .head{grid-template-columns:42px minmax(0,1fr) auto;align-items:center;padding:9px 12px}[data-tema=buro] .head svg{width:42px;height:42px;margin:0}
 [data-tema=buro] .name{font-size:17px}[data-tema=buro] .name b{font-weight:700}[data-tema=buro] .name small{font-size:14px}
 [data-tema=buro] .quest .more{background:#eef2f1;margin:0 8px;padding:14px}[data-tema=buro] .quest.on{padding-bottom:8px;color-scheme:light}[data-tema=buro] .btns .go{white-space:nowrap}
-[data-tema=buro] .more input{accent-color:#35505c}
+[data-tema=buro] .more input[type=checkbox]{accent-color:#35505c}
 [data-tema=buro] .go{background:#9c2a1c;color:#fff}[data-tema=buro] .go:disabled{opacity:.6}
 #empty{padding:44px 0;max-width:36ch}#empty .big{font-size:32px;margin-bottom:8px}#empty p{margin:0 0 18px;color:var(--soft)}
 </style>
@@ -143,7 +146,6 @@ h2 span{order:2}
 <div id="empty" hidden><div class="big"></div><p></p><button class="go">İlk görevi ekle</button></div>
 <footer id="foot">
 <p id="stat" role="status"></p>
-<details><summary>Görünüm</summary><div class="seg" id="tema" style="width:max-content;margin-bottom:12px"><button data-v="buro">Büro</button><button data-v="kuzey">Kuzey</button></div></details>
 <details id="sync"><summary>Otomatik yedek ve bildirimler</summary>
 <div id="s-off">
 <p>Görevlerin şifrelenip kendi Google Drive'ına yedeklenir, zamanı gelince telefonuna bildirim düşer. Kurulum bir kez yapılır.</p>
@@ -208,8 +210,6 @@ form textarea{height:84px;padding-block:10px;resize:vertical}
 <form id="f" autocomplete="off">
 <label>Görev<input id="f-title" maxlength="160" required></label>
 <label>Açıklama<textarea id="f-note" maxlength="4000"></textarea></label>
-<label>Neden erteliyorsun? (isteğe bağlı)<input id="f-why" maxlength="300" placeholder="Örneğin: nereden başlayacağım belirsiz"></label>
-<label>En küçük ilk adım (isteğe bağlı)<input id="f-first" maxlength="300" placeholder="Birkaç dakikada bitecek tek bir hareket"></label>
 <label class="half">Tür<select id="f-kind"><option value="side">Yan görev</option><option value="main">Ana görev</option></select></label>
 <label class="half">Tekrar<select id="f-rep"><option value="">Tekrarlanmaz</option><option value="d">Her gün</option><option value="w">Her hafta</option><option value="m">Her ay</option></select></label>
 <label class="half">Son tarih<input id="f-due" type="date"></label>
@@ -219,7 +219,7 @@ form textarea{height:84px;padding-block:10px;resize:vertical}
 <label class="half">Hatırlatma saati<input id="f-rtime" type="time" required></label>
 <label class="half" id="everyL" hidden>Kaç günde bir?<input id="f-every" type="number" inputmode="numeric" min="1" max="365"></label>
 <fieldset id="days" aria-label="Hatırlatma günleri" hidden></fieldset>
-<label>Adımlar (her satıra bir tane)<textarea id="f-steps"></textarea></label>
+<label>Checklist (her satıra bir madde)<textarea id="f-steps"></textarea></label>
 <p id="ferr" role="alert" hidden></p>
 <div class="act"><button type="button" id="fdel" class="del" hidden>Sil</button><button type="button" id="cancel">Vazgeç</button><button class="go" id="save">Kaydet</button></div>
 </form></dialog>
@@ -395,7 +395,7 @@ const day=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const days=q=>q.due?Math.round((day(q.due)-day(iso(new Date())))/DAY):Infinity;
 const end=q=>{const d=day(q.due),[h,m]=(q.time||'23:59').split(':');d.setHours(+h,+m);return d};
 const late=q=>!!q.due&&end(q)<new Date();
-const F=['title','kind','rep','due','time','warn','steps','note','freq','every','rtime','why','first'];
+const F=['title','kind','rep','due','time','warn','steps','note','freq','every','rtime'];
 const WD=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 $('days').innerHTML=WD.map((d,i)=>`<label>${d}<input type="checkbox" id="wd-${i+1}" value="${i+1}"></label>`).join('');
 const boxes=()=>[...$('days').querySelectorAll('input')];
@@ -453,13 +453,14 @@ const buro=()=>document.documentElement.dataset.tema==='buro';
 const tape=q=>{if(q.done)return 0;if(!q.due)return 1;const e=+end(q),c=Math.min(+new Date(q.created||0)||0,e-1),s=q.rep?e-{d:1,w:7,m:30}[q.rep]*DAY:c;return Math.min(1,Math.max(0,(e-Date.now())/(e-s)))};
 const mark=(q)=>buro()?`<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#eef2f1" stroke="#3d4e52" stroke-width="1.5"/><circle cx="22" cy="22" r="${(8+11*tape(q)).toFixed(1)}" fill="#4d3527"/><circle cx="22" cy="22" r="6" fill="#eef2f1"/><circle cx="22" cy="22" r="2" fill="#3d4e52"/></svg>`:`<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2 28 15 15 28 2 15Z" fill="${q.done?'#444d52':q.kind==='main'?'#a9d3dc':'none'}" stroke="${q.done?'#a9b1b3':'#a9d3dc'}" stroke-width="2"/>${q.done?'<path d="m9 15 4 4 8-8" fill="none" stroke="#eceae4" stroke-width="2.5"/>':''}</svg>`;
 
+const draft=new Map();
 function row(q){
  const id=esc(q.id),st=q.steps||[],[t,c]=q.done?[q.doneAt?new Date(q.doneAt).toLocaleDateString('tr',{day:'numeric',month:'short'}):'','none']:left(q);
- const sub=[when(q),{d:'her gün',w:'her hafta',m:'her ay'}[q.rep],q.times?q.times+' kez bitti':'',st.length?st.filter(s=>s.ok).length+'/'+st.length+' adım':''].filter(Boolean).join(', ');
+ const sub=[when(q),{d:'her gün',w:'her hafta',m:'her ay'}[q.rep],q.times?q.times+' kez bitti':'',st.length?st.filter(s=>s.ok).length+'/'+st.length+' madde':''].filter(Boolean).join(', ');
  const on=open.has(q.id),info=[['Tür',q.kind==='main'?'Ana görev':'Yan görev'],['Son tarih',when(q)||'Yok'],['Tekrar',{d:'Her gün',w:'Her hafta',m:'Her ay'}[q.rep]],['Son tarih bildirimi',warn(q)],['Düzenli hatırlatma',freq(q)],['Hatırlatma saati',warn(q)||freq(q)?q.rtime||'09:00':'']].filter(x=>x[1]);
  return`<div class="quest ${q.kind==='main'?'main':''} ${q.done?'done':''} ${on?'on':''}" id="r-${id}" data-id="${id}">
 <button class="head" id="n-${id}" data-a="open" aria-expanded="${on}">${mark(q)}<span class="name"><b>${esc(q.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="left ${c}">${esc(t)}</span></button>
-${on?`<div class="more"><p class="${q.note?'':'no'}">${q.note?esc(q.note):'Açıklama eklenmemiş.'}</p>${q.why||q.first?`<div class="why">${q.why?`<b>Neden erteliyorsun?</b><span>${esc(q.why)}</span>`:''}${q.first?`<b>En küçük ilk adım</b><span>${esc(q.first)}</span>`:''}</div>`:''}<dl>${info.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${st.map((x,i)=>`<label><input type="checkbox" id="s-${id}-${i}" data-i="${i}" ${x.ok?'checked':''} ${q.done?'disabled':''}>${esc(x.t)}</label>`).join('')}${rem(q,id)}<div class="btns"><button class="go" id="t-${id}" data-a="toggle">${buro()?(q.done?'Dosyayı yeniden aç':'Dosyayı kapat'):q.done?'Yeniden aç':'Tamamla'}</button><button id="e-${id}" data-a="edit">Düzenle</button><button id="d-${id}" data-a="del" class="del">Sil</button></div></div>`:''}</div>`}
+${on?`<div class="more"><p class="${q.note?'':'no'}">${q.note?esc(q.note):'Açıklama eklenmemiş.'}</p><dl>${info.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="chk">${st.map((x,i)=>`<div class="${x.ok?'ok':''}"><label><input type="checkbox" id="s-${id}-${i}" data-i="${i}" ${x.ok?'checked':''} ${q.done?'disabled':''}><span>${esc(x.t)}</span></label>${q.done?'':`<button id="x-${id}-${i}" data-a="cut" data-n="${i}" aria-label="Maddeyi sil: ${esc(x.t)}">×</button>`}</div>`).join('')}${q.done?'':`<form class="add" data-id="${id}"><input id="i-${id}" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Checklist'e madde ekle" aria-label="Checklist'e madde ekle" value="${esc(draft.get(q.id)||'')}"><button aria-label="Ekle">+</button></form>`}</div>${rem(q,id)}<div class="btns"><button class="go" id="t-${id}" data-a="toggle">${buro()?(q.done?'Dosyayı yeniden aç':'Dosyayı kapat'):q.done?'Yeniden aç':'Tamamla'}</button><button id="e-${id}" data-a="edit">Düzenle</button><button id="d-${id}" data-a="del" class="del">Sil</button></div></div>`:''}</div>`}
 
 function render(){
  for(const[id,v]of[['kind',kind],['view',view]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
@@ -468,7 +469,7 @@ function render(){
   if(state!=='load'){$('empty').querySelector('.big').textContent='Görevlere ulaşılamadı';$('empty').querySelector('p').textContent='Tarayıcı bu sayfanın veri saklamasına izin vermiyor. Gizli sekmedeysen normal sekmede aç.';$('empty').querySelector('button').hidden=true}
   return}
  const s=low($('q').value.trim()),all=[...quests.values()];
- const m=all.filter(q=>!!q.done===(view==='done')&&(kind==='all'||q.kind===kind)&&(!s||low([q.title,q.note,q.why,q.first,...(q.steps||[]).map(x=>x.t)].join(' ')).includes(s)));
+ const m=all.filter(q=>!!q.done===(view==='done')&&(kind==='all'||q.kind===kind)&&(!s||low([q.title,q.note,...(q.steps||[]).map(x=>x.t)].join(' ')).includes(s)));
  let g;
  if(view==='done')g=[['Tamamlananlar',m.sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||'')))]];
  else{m.sort((a,b)=>(a.due?+end(a):Infinity)-(b.due?+end(b):Infinity)||(b.kind==='main')-(a.kind==='main')||0);
@@ -486,17 +487,19 @@ function render(){
 
 function scene(){
  const w=$('scene').clientWidth,H=350,off=Math.max(0,(w-920)/2),x0=off+46,x1=w-off-40;
- const B=buro(),y=x=>B?298:276+Math.sin(x/w*5+.6)*13,px=d=>x0+(x1-x0)*Math.sqrt(Math.min(Math.max(d,0),30)/30);
+ const B=buro(),y=x=>B?298:276+Math.sin(x/w*5+.6)*13,
+  // Eşit okunur aralıklar: bugün 0, 1 gün .2, 1 hafta .46, 1 ay .72, 1 yıl 1
+  px=d=>{const k=[[0,0],[1,.2],[7,.46],[30,.72],[365,1]];d=Math.min(Math.max(d,0),365);const i=Math.max(1,k.findIndex(z=>d<=z[0])),[a,b]=k[i-1],[c,e]=k[i];return x0+(x1-x0)*(b+(e-b)*(d-a)/(c-a))};
  let p='';for(let x=0;x<=w+20;x+=20)p+=`L${x} ${y(x).toFixed(1)}`;
  const pine=(x,s)=>`<path d="M${x} ${y(x)-s*2.3}l${s*.7} ${s*2.4}h${-s*1.4}Z" fill="#26343a"/><path d="M${x} ${y(x)-s*2.3}l${s*.7} ${s*2.4}h${-s*.7}Z" fill="#1a2529"/>`;
  const c=x0-14,cy=y(c);
  $('hill').innerHTML=[.31,.35,.55,.585,.62,.87,.9].map((f,i)=>pine(w*f,14+i%3*5)).join('')+`<path d="M0 350${p}V350Z" fill="#14171a"/><path d="M0 ${y(0)}${p}" fill="none" stroke="#e4ebec" stroke-width="5"/><path d="M0 ${y(0)}${p}" transform="translate(0,12)" fill="none" stroke="#77858b" stroke-width="2" stroke-dasharray="9 8"/><circle cx="${c}" cy="${cy-8}" r="26" fill="#ffb469" opacity=".2"/><path d="M${c-9} ${cy}Q${c-13} ${cy-13} ${c-2} ${cy-28}Q${c+1} ${cy-17} ${c+6} ${cy-20}Q${c+13} ${cy-8} ${c+8} ${cy}Z" fill="#f08a45"/><path d="M${c-4} ${cy}Q${c-5} ${cy-8} ${c} ${cy-14}Q${c+6} ${cy-6} ${c+4} ${cy}Z" fill="#ffe0a3"/><path d="M${c-15} ${cy-3}L${c+15} ${cy+4}M${c+15} ${cy-3}L${c-15} ${cy+4}" stroke="#4a382d" stroke-width="5" stroke-linecap="round"/>`;
- const act=[...quests.values()].filter(q=>!q.done&&q.due&&(late(q)||days(q)<=30)).sort((a,b)=>end(a)-end(b)),b=[];
- for(const q of act){const x=px(days(q))+30*(1-Math.min(Math.max(days(q),0),30)/30),l=b[b.length-1];l&&x-l.x<44?l.q.push(q):b.push({x,q:[q]})}
+ const act=[...quests.values()].filter(q=>!q.done&&q.due&&(late(q)||days(q)<=365)).sort((a,b)=>end(a)-end(b)),b=[];
+ for(const q of act){const x=px(days(q)),l=b[b.length-1];l&&x-l.x<44?l.q.push(q):b.push({x,q:[q]})}
  $('flags').innerHTML=b.map(({x,q})=>{const L=q.some(late),t=q.length>1?q.length+' görev: '+q.map(z=>z.title).join(', '):q[0].title;return`<button class="flag" style="left:${x}px;top:${y(x)+6}px" data-id="${esc(q[0].id)}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 44 58"><path d="M7 54 10 16 20 6 33 11 38 54Z" fill="${L?'#a83a2e':'#8b999f'}"/><path d="M26 8 33 11 38 54H29Z" fill="${L?'#7c261e':'#66747a'}"/><path d="M9 21 10 16 20 6 33 11 34 18 27 14 21 17 15 14Z" fill="#f2f6f6"/><text x="21" y="41" text-anchor="middle" font-size="19" font-weight="700" fill="${L?'#fff':'#10161a'}">${q.length}</text></svg></button>`.replace(/<svg.*<\/svg>/,m=>B?`<svg viewBox="0 0 44 58"><path d="M2 58V20H6V12H24L27 20H42V58Z" fill="${L?'#9c2a1c':'#b9c7c8'}"/><path d="M2 53H42V58H2Z" fill="${L?'#741d13':'#93a5a7'}"/><text x="22" y="45" text-anchor="middle" font-size="19" font-weight="700" fill="${L?'#fff':'#152024'}">${q.length}</text></svg>`:m)}).join('')
- +[[0,'Bugün'],[3,'3 gün'],[7,'1 hafta'],[14,'2 hafta'],[30,'1 ay']].filter(t=>w>480||t[0]!==14).map(([d,t])=>`<span class="tick" style="left:${Math.min(px(d),w-28)}px">${t}</span>`).join('');
+ +[[1,'1 gün'],[7,'1 hafta'],[30,'1 ay'],[365,'1 yıl']].map(([d,t])=>`<span class="tick" style="left:${px(d)+12}px">${t}</span>`).join('');
  if(state==='ok'){const n=act.find(q=>!late(q)),l=act.filter(late).length;
-  $('next').textContent=(l?l+' görevin süresi geçti. ':'')+(n?`Sırada ${n.title}: ${left(n)[0].toLocaleLowerCase('tr')}.`:l?'':'Önündeki 30 gün için süreli görev yok.')}
+  $('next').textContent=(l?l+' görevin süresi geçti. ':'')+(n?`Sırada ${n.title}: ${left(n)[0].toLocaleLowerCase('tr')}.`:l?'':'Önündeki 1 yıl için süreli görev yok.')}
  else $('next').textContent=state==='load'?'Görevler yükleniyor…':'Kayıt alanı açılamadı.'}
 
 function toast(t,u){$('toast').firstElementChild.textContent=t;undo=u||null;$('toast').lastElementChild.hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}
@@ -531,22 +534,20 @@ const vals=()=>({...Object.fromEntries(F.map(k=>[k,$('f-'+k).value])),wdays:boxe
 $('new').onclick=()=>form();$('empty').querySelector('button').onclick=()=>form();
 function alarm(q){const n=next(q);if(!near(n))return render();quiet(put(q.id,{...q,alarm:+n}).then(()=>runAlarm(q.title,n)))}
 $('soon').onclick=e=>{const q=quests.get(e.target.dataset?.id);if(q)alarm(q)};
-$('test').onclick=()=>runAlarm('Quest log denemesi',new Date(Date.now()+12e4));
+$('test').onclick=()=>runAlarm('QuestLog denemesi',new Date(Date.now()+12e4));
 $('save-b').onclick=()=>give(JSON.stringify({app:'quest-log',saved:new Date().toISOString(),quests:Object.fromEntries([...quests].map(([k,{id,...v}])=>[k,v]))},null,1),'quest-log-yedek-'+iso(new Date())+'.json','application/json');
 $('load-b').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());if(j.app!=='quest-log'||!j.quests||typeof j.quests!=='object')throw 0;
   let n=0;for(const[k,v]of Object.entries(j.quests))if(/^[\w-]{1,64}$/.test(k)&&v&&typeof v.title==='string'&&(!v.due||/^\d{4}-\d\d-\d\d$/.test(v.due))&&(!v.steps||Array.isArray(v.steps))){await put(k,v);n++}
-  toast(n+' görev yüklendi.')}catch{toast('Bu dosya yüklenemedi. Quest log yedeği seçtiğinden emin ol.')}};
+  toast(n+' görev yüklendi.')}catch{toast('Bu dosya yüklenemedi. QuestLog yedeği seçtiğinden emin ol.')}};
 const calNote=q=>q.cal?' Takvimdeki hatırlatmasını da sil.':'';
 const remove=q=>quiet(put(q.id,null).then(()=>toast('Görev silindi.'+calNote(q),()=>quiet(put(q.id,q)))));
-const tema=v=>{document.documentElement.dataset.tema=v;document.querySelector('meta[name=theme-color]').content=v==='buro'?'#243a44':'#0d1318';for(const b of $('tema').children)b.setAttribute('aria-pressed',b.dataset.v===v)};
-$('tema').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tema(v);try{localStorage.setItem('quest-log-tema',v)}catch{}render()};tema(document.documentElement.dataset.tema);
 $('f-freq').onchange=showFreq;$('fdel').onclick=()=>{const q=quests.get(editing);$('dlg').close();if(q)remove(q)};
 $('cancel').onclick=()=>$('dlg').close();
 $('f').onsubmit=async e=>{
  e.preventDefault();const v=vals(),q=editing&&quests.get(editing)||{},err=t=>{$('ferr').textContent=t;$('ferr').hidden=false};
- for(const k of['title','why','first'])v[k]=v[k].trim();if(!v.title)return err('Göreve bir ad ver.');
+ v.title=v.title.trim();if(!v.title)return err('Göreve bir ad ver.');
  if(!v.due&&(v.time||v.rep))return err('Saat veya tekrar için bir son tarih seç.');
  v.every=Math.round(+v.every);if(v.freq==='d'&&!(v.every>=1&&v.every<=365))return err('Gün aralığı 1 ile 365 arasında olmalı.');
  if(v.freq==='w'&&!v.wdays.length)return err('Hatırlatma için en az bir gün seç.');
@@ -567,12 +568,17 @@ $('list').onclick=e=>{
  if(a==='edit')form(q.id);
  if(a==='del')remove(q);
  if(a==='alarm')alarm(q);
+ if(a==='cut'){const n=+b.dataset.n,old=q;quiet(put(q.id,{...q,steps:q.steps.filter((_,j)=>j!==n)}).then(()=>toast('Madde silindi.',()=>quiet(put(old.id,{...quests.get(old.id),steps:old.steps})))))}
  if(a==='cal'){const t=ics(q);if(t)give(t,'quest-hatirlatma.ics','text/calendar').then(ok=>{const c=quests.get(q.id);if(ok&&c)quiet(put(q.id,{...c,cal:sig(c)}))})}};
+$('list').oninput=e=>{const f=e.target.closest('.add');if(f)draft.set(f.dataset.id,e.target.value)};
+$('list').onsubmit=e=>{const f=e.target.closest('.add');if(!f)return;e.preventDefault();const q=quests.get(f.dataset.id),t=f.elements[0].value.trim();if(!q||!t)return;
+ if((q.steps||[]).length>=100)return toast('Bir görevde en fazla 100 madde olabilir.');
+ draft.delete(q.id);quiet(put(q.id,{...q,steps:[...(q.steps||[]),{t,ok:false}]}).catch(()=>{draft.set(q.id,t);render()}));$('i-'+q.id)?.focus({preventScroll:true})};
 $('list').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;const q=quests.get(e.target.closest('.quest').dataset.id);quiet(put(q.id,{...q,steps:q.steps.map((s,j)=>j==i?{...s,ok:e.target.checked}:s)}))};
 $('flags').onclick=e=>{const b=e.target.closest('.flag');if(!b)return;view='open';kind='all';$('q').value='';open.clear();open.add(b.dataset.id);render();const r=$('r-'+b.dataset.id);r?.scrollIntoView({block:'center'});};
 
 const ro=new ResizeObserver(scene);ro.observe($('scene'));
-setInterval(()=>{if(state==='ok')render()},6e4);
+setInterval(()=>{if(state==='ok'&&!document.activeElement?.closest?.('.add'))render()},6e4);
 render();
 
 // Kayıtlar yalnızca bu cihazda (localStorage) durur.
@@ -653,7 +659,7 @@ async function subscribe(){
  if(sc.sub!==s.endpoint){const r=await call('sub',{endpoint:s.endpoint,dev:sc.dev,site:location.origin+location.pathname});if(!r.ok)throw Error(why(r));sc.sub=s.endpoint;keep()}}
 $('s-push').onclick=async()=>{
  if(!('Notification'in window)||!('PushManager'in window))return msg('Bildirimler yalnızca ana ekrandaki simgeden açınca çalışır (iOS 16.4 ve üstü).');
- if(await Notification.requestPermission()!=='granted')return msg('Bildirim izni verilmedi. iPhone Ayarlar > Bildirimler > Quest log bölümünden açabilirsin.');
+ if(await Notification.requestPermission()!=='granted')return msg('Bildirim izni verilmedi. iPhone Ayarlar > Bildirimler bölümünden açabilirsin.');
  msg('Açılıyor…');try{await subscribe();msg('Bildirimler açık. Deneme bildirimi gönderip kontrol et.')}catch(x){msg('Bildirimler açılamadı: '+x.message)}status()};
 $('s-test').onclick=async()=>{if(!sc.sub)return msg('Önce bildirimleri aç.');msg('Gönderiliyor…');
  try{await kvSet('test',Date.now());const r=await call('test');if(!r.ok)return msg(why(r));
