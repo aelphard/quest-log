@@ -135,14 +135,24 @@ h2 span{order:2}
 [data-tema=buro] .quest .more{background:#eef2f1;margin:0 8px;padding:14px}[data-tema=buro] .quest.on{padding-bottom:8px;color-scheme:light}[data-tema=buro] .btns .go{white-space:nowrap}
 [data-tema=buro] .more input[type=checkbox]{accent-color:#35505c}
 [data-tema=buro] .go{background:#9c2a1c;color:#fff}[data-tema=buro] .go:disabled{opacity:.6}
+#goday{display:flex;align-items:center;gap:12px;padding-top:8px;color:var(--soft)}#goday input{height:44px;flex:0 1 190px;background:var(--up);color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:0 12px;font-size:17px;-webkit-appearance:none;appearance:none}
+.day{border-bottom:1px solid var(--line)}.day .dh{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:start;padding:8px 0}
+.cal{display:block;text-align:center;background:#eef2f1;color:#152024;font:500 21px/28px "Archivo Narrow",sans-serif;padding-bottom:3px}.cal i{display:block;font-style:normal;font-size:13px;line-height:18px;background:#9c2a1c;color:#fff}
+.dn{overflow-wrap:anywhere;font-size:17px;font-weight:700;line-height:1.3}.dn.no{font-weight:400;color:var(--soft)}.dn small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.day .dc{color:var(--soft);white-space:nowrap}.day.on{background:var(--up);padding:0 10px 12px;margin:0 -10px}
+.day .dt{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 12px}.day .de{border:1px solid var(--line);margin-bottom:14px}
+.did{display:flex;justify-content:space-between;gap:12px;background:#b9c7c8;color:#152024;padding:12px;margin-bottom:8px;overflow-wrap:anywhere}.did small{color:#3d4e52;white-space:nowrap}
+.yr{width:100%;text-align:start;display:flex;justify-content:space-between;align-items:center;font:500 28px/1.2 "Archivo Narrow",sans-serif;padding:14px 0;margin-top:18px;border-bottom:1px solid var(--line)}.yr span{font-size:16px;color:var(--soft)}
+#derr{color:var(--hot);margin:0}
 #empty{padding:44px 0;max-width:36ch}#empty .big{font-size:32px;margin-bottom:8px}#empty p{margin:0 0 18px;color:var(--soft)}
 </style>
 <main class="wrap">
 <div id="bar">
 <input id="q" type="search" placeholder="Görevlerde ara" aria-label="Görevlerde ara">
 <div class="seg" id="kind"><button data-v="all">Hepsi</button><button data-v="main">Ana</button><button data-v="side">Yan</button></div>
-<div class="seg" id="view"><button data-v="open">Aktif</button><button data-v="done">Biten</button></div>
+<div class="seg" id="view"><button data-v="open">Aktif</button><button data-v="done">Geçmiş</button></div>
 </div>
+<div id="goday" hidden><label for="gd">Tarihe git</label><input id="gd" type="date"></div>
 <div id="soon"></div>
 <div id="list"></div>
 <div id="empty" hidden><div class="big"></div><p></p><button class="go">İlk görevi ekle</button></div>
@@ -225,6 +235,10 @@ form textarea{height:84px;padding-block:10px;resize:vertical}
 <p id="ferr" role="alert" hidden></p>
 <div class="act"><button type="button" id="fdel" class="del" hidden>Sil</button><button type="button" id="cancel">Vazgeç</button><button class="go" id="save">Kaydet</button></div>
 </form></dialog>
+<dialog id="dday" aria-labelledby="ddt"><h2 id="ddt"></h2>
+<form id="df" autocomplete="off"><label>Günün adı<input id="d-title" maxlength="160" placeholder="Bu günü bir cümleyle adlandır"></label>
+<label>Açıklama<textarea id="d-note" maxlength="8000" placeholder="O günden aklında kalanlar"></textarea></label>
+<p id="derr" role="alert" hidden></p><div class="act"><button type="button" id="d-cancel">Vazgeç</button><button class="go">Kaydet</button></div></form></dialog>
 <div id="toast" role="status" hidden><span></span><button>Geri al</button></div>
 
 <script type="text/plain" id="gs">
@@ -460,13 +474,45 @@ const draft=new Map(),REP={d:'Her gün',w:'Her hafta',m:'Her ay'};
 const isOk=(x,q)=>{if(!x.ok||!x.r||q.done)return!!x.ok;const s=day(iso(new Date()));if(x.r==='w')s.setDate(s.getDate()-(s.getDay()||7)+1);if(x.r==='m')s.setDate(1);return(x.at||0)>=+s};
 
 function row(q){
- const id=esc(q.id),st=q.steps||[],[t,c]=q.done?[q.doneAt?new Date(q.doneAt).toLocaleDateString('tr',{day:'numeric',month:'short'}):'','none']:left(q);
+ const id=esc(q.id),st=q.steps||[],[t,c]=q.done?[q.doneAt?hm(new Date(q.doneAt)):'','none']:left(q);
  const sub=[when(q),{d:'her gün',w:'her hafta',m:'her ay'}[q.rep],q.times?q.times+' kez bitti':'',st.length?st.filter(s=>isOk(s,q)).length+'/'+st.length+' madde':''].filter(Boolean).join(', ');
  const on=open.has(q.id),info=[['Tür',q.kind==='main'?'Ana görev':'Yan görev'],['Son tarih',when(q)||'Yok'],['Tekrar',{d:'Her gün',w:'Her hafta',m:'Her ay'}[q.rep]],['Son tarih bildirimi',warn(q)],['Düzenli hatırlatma',freq(q)],['Hatırlatma saati',warn(q)||freq(q)?q.rtime||'09:00':'']].filter(x=>x[1]);
  return`<div class="quest ${q.kind==='main'?'main':''} ${q.done?'done':''} ${on?'on':''}" id="r-${id}" data-id="${id}">
 <button class="head" id="n-${id}" data-a="open" aria-expanded="${on}">${mark(q)}<span class="name"><b>${esc(q.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="left ${c}">${esc(t)}</span></button>
 ${on?`<div class="more"><p class="${q.note?'':'no'}">${q.note?esc(q.note):'Açıklama eklenmemiş.'}</p><dl>${info.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="chk">${st.map((x,i)=>`<div class="${isOk(x,q)?'ok':''}"><label><input type="checkbox" id="s-${id}-${i}" data-i="${i}" ${isOk(x,q)?'checked':''} ${q.done?'disabled':''}><span>${esc(x.t)}</span>${x.r?`<small>${REP[x.r]}</small>`:''}</label>${q.done?'':`<span class="rp ${x.r?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 12-4l2 2M19 4v5h-5M19 13a7 7 0 0 1-12 4l-2-2M5 20v-5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><select id="p-${id}-${i}" data-p="${i}" aria-label="Tekrar: ${esc(x.t)}">${[['','Tek sefer'],...Object.entries(REP)].map(([k,n])=>`<option value="${k}" ${k===(x.r||'')?'selected':''}>${n}</option>`).join('')}</select></span><button id="x-${id}-${i}" data-a="cut" data-n="${i}" aria-label="Maddeyi sil: ${esc(x.t)}">×</button>`}</div>`).join('')}${q.done?'':`<form class="add" data-id="${id}"><input id="i-${id}" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Checklist'e madde ekle" aria-label="Checklist'e madde ekle" value="${esc(draft.get(q.id)||'')}"><button aria-label="Ekle">+</button></form>`}</div>${rem(q,id)}<div class="btns"><button class="go" id="t-${id}" data-a="toggle">${buro()?(q.done?'Dosyayı yeniden aç':'Dosyayı kapat'):q.done?'Yeniden aç':'Tamamla'}</button><button id="e-${id}" data-a="edit">Düzenle</button><button id="d-${id}" data-a="del" class="del">Sil</button></div></div>`:''}</div>`}
 
+// ---- Geçmiş: günlerin adı, açıklaması ve o gün bitenler ----
+const dnotes=new Map(),yopen=new Set();let dopen='',jump='',dedit='';
+function putDay(k,v){
+ const old=dnotes.get(k),has=v&&(v.title||v.note);has?dnotes.set(k,v):dnotes.delete(k);render();
+ const job=chain.then(()=>{const d=db.doc('quests/day-'+k);return has?d.set(v):d.delete()});chain=job.catch(()=>{});
+ return job.catch(e=>{old?dnotes.set(k,old):dnotes.delete(k);render();throw e})}
+function history(all,s){
+ const by=new Map(),T=iso(new Date()),t0=day(T),ago=n=>iso(plus(t0,-n));
+ const get=k=>{if(!by.has(k))by.set(k,[]);return by.get(k)};
+ for(const q of all){if(kind!=='all'&&q.kind!==kind)continue;
+  if(q.done&&q.doneAt)get(iso(new Date(q.doneAt))).push({q,t:q.doneAt});
+  for(const t of q.log||[])get(iso(new Date(t))).push({q,t,rep:1})}
+ if(kind==='all')for(const k of dnotes.keys())get(k);
+ if(!s&&kind==='all')for(let i=0;i<7;i++)get(ago(i));
+ if(!s&&jump)get(jump);
+ const hit=x=>low([x.q.title,x.q.note,...(x.q.steps||[]).map(z=>z.t)].join(' ')).includes(s);
+ let ds=[...by].map(([k,x])=>{const n=dnotes.get(k),dm=s&&kind==='all'&&low([n?.title,n?.note,day(k).toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'})].join(' ')).includes(s);
+  if(s&&!dm)x=x.filter(hit);return{k,x:x.sort((a,b)=>a.t<b.t?1:-1),n,ok:!s||dm||x.length>0}}).filter(d=>d.ok).sort((a,b)=>a.k<b.k?1:-1);
+ const wk=(t0.getDay()+6)%7,W=ago(wk),PW=ago(wk+7),M=T.slice(0,7),pm=new Date(t0.getFullYear(),t0.getMonth()-1,1),PM=iso(pm).slice(0,7),Y=T.slice(0,4);
+ const grp=k=>k===T?'Bugün':k===ago(1)?'Dün':k>=W?'Bu hafta':k>=PW?'Geçen hafta':k.startsWith(M)?'Bu ay':k.startsWith(PM)?'Geçen ay':day(k).toLocaleDateString('tr',k.startsWith(Y)?{month:'long'}:{month:'long',year:'numeric'});
+ const cnt={};for(const d of ds)cnt[d.k.slice(0,4)]=(cnt[d.k.slice(0,4)]||0)+1;
+ let h='',lg='',ly='';
+ for(const d of ds){const y=d.k.slice(0,4),recent=d.k>=PW||d.k.startsWith(PM);
+  if(y<Y&&!recent){if(y!==ly){ly=y;lg='';h+=`<button class="yr" id="y-${y}" data-a="year" data-y="${y}" aria-expanded="${yopen.has(y)||!!s}"><b>${y}</b><span>${cnt[y]} gün</span></button>`}
+   if(!s&&!yopen.has(y))continue}
+  const G=grp(d.k);if(G!==lg){lg=G;h+=`<h2>${G}</h2>`}
+  h+=dayRow(d)}
+ return h}
+function dayRow({k,x,n}){
+ const d=day(k),on=dopen===k,full=d.toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric',weekday:'long'});
+ return`<div class="day ${on?'on':''}" id="day-${k}"><button class="dh" id="h-${k}" data-a="day" data-d="${k}" aria-expanded="${on}"><span class="cal"><i>${d.toLocaleDateString('tr',{month:'short'})}</i>${d.getDate()}</span><span class="dn ${n?.title?'':'no'}">${n?.title?esc(n.title):'İsimsiz gün'}<small>${full}</small></span><span class="dc">${x.length?x.length+' görev':''}</span></button>${on?`<div>${n?.note?`<p class="dt">${esc(n.note)}</p>`:''}<button class="de" id="b-${k}" data-a="dedit" data-d="${k}">${n?'Günü düzenle':'Güne ad ver'}</button>${x.map(z=>z.rep?`<div class="did"><b>${esc(z.q.title)}</b><small>${hm(new Date(z.t))}, tekrarlanan</small></div>`:row(z.q)).join('')||'<p class="dt">Bu gün biten görev yok.</p>'}</div>`:''}</div>`}
+const openDay=k=>{dopen=k;yopen.add(k.slice(0,4))};
 function render(){
  for(const[id,v]of[['kind',kind],['view',view]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
  scene();
@@ -475,9 +521,11 @@ function render(){
   return}
  const s=low($('q').value.trim()),all=[...quests.values()];
  const m=all.filter(q=>!!q.done===(view==='done')&&(kind==='all'||q.kind===kind)&&(!s||low([q.title,q.note,...(q.steps||[]).map(x=>x.t)].join(' ')).includes(s)));
+ $('goday').hidden=view!=='done';$('gd').max=iso(new Date());
+ if(view==='done'){const f=document.activeElement?.id,h=history(all,s);$('soon').innerHTML='';$('list').innerHTML=h;if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true});
+  $('empty').hidden=!!h;if(!h){$('empty').querySelector('.big').textContent='Eşleşen gün yok';$('empty').querySelector('p').textContent='Aramayı veya filtreyi değiştir.';$('empty').querySelector('button').hidden=true}return}
  let g;
- if(view==='done')g=[['Tamamlananlar',m.sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||'')))]];
- else{m.sort((a,b)=>(a.due?+end(a):Infinity)-(b.due?+end(b):Infinity)||(b.kind==='main')-(a.kind==='main')||0);
+ {m.sort((a,b)=>(a.due?+end(a):Infinity)-(b.due?+end(b):Infinity)||(b.kind==='main')-(a.kind==='main')||0);
   g=[['Süresi geçenler',m.filter(late)],['Bugün',m.filter(q=>!late(q)&&days(q)===0)],['Önündeki 7 gün',m.filter(q=>days(q)>0&&days(q)<8)],['Daha sonra',m.filter(q=>days(q)>7&&q.due)],['Süresiz',m.filter(q=>!q.due)]]}
  const fid=document.activeElement?.id;
  const nx=view==='open'&&!s?all.map(q=>[q,next(q)]).filter(x=>near(x[1])).sort((a,b)=>a[1]-b[1]):[];
@@ -486,8 +534,8 @@ function render(){
  if(fid&&document.activeElement?.id!==fid)$(fid)?.focus({preventScroll:true});
  $('empty').hidden=m.length>0;
  if(!m.length){const none=!all.length,b=$('empty').querySelector('button');b.hidden=!none;
-  $('empty').querySelector('.big').textContent=none?'Henüz görev yok':s||kind!=='all'?'Eşleşen görev yok':view==='done'?'Biten görev yok':'Hepsi bitti';
-  $('empty').querySelector('p').textContent=none?buro()?'Son tarihi olan görevler masaya dosya olarak dizilir. Ne kadar soldaysa süresi o kadar az demektir.':'Son tarihi olan görevler yukarıdaki yola taş olarak dikilir. Ateşe ne kadar yakınsa süresi o kadar az demektir.':s||kind!=='all'?'Aramayı veya filtreyi değiştir.':view==='done'?'Tamamladığın görevler burada birikir.':'Aktif görevin kalmadı.'}
+  $('empty').querySelector('.big').textContent=none?'Henüz görev yok':s||kind!=='all'?'Eşleşen görev yok':'Hepsi bitti';
+  $('empty').querySelector('p').textContent=none?buro()?'Son tarihi olan görevler masaya dosya olarak dizilir. Ne kadar soldaysa süresi o kadar az demektir.':'Son tarihi olan görevler yukarıdaki yola taş olarak dikilir. Ateşe ne kadar yakınsa süresi o kadar az demektir.':s||kind!=='all'?'Aramayı veya filtreyi değiştir.':'Aktif görevin kalmadı.'}
 }
 
 function scene(){
@@ -519,7 +567,7 @@ const quiet=p=>p.catch(()=>{});
 function advance(q){
  const today=iso(new Date()),from=q.due||today,a=q.anchor||day(from).getDate();let d=day(from),n=0;
  do{if(q.rep==='m'){const k=new Date(d.getFullYear(),d.getMonth()+1,1);k.setDate(Math.min(a,new Date(k.getFullYear(),k.getMonth()+1,0).getDate()));d=k}else d.setDate(d.getDate()+(q.rep==='w'?7:1))}while(iso(d)<=today&&++n<5000);
- return{...q,due:iso(d),anchor:a,times:(q.times||0)+1,steps:(q.steps||[]).map(s=>({...s,ok:false}))}}
+ return{...q,due:iso(d),anchor:a,times:(q.times||0)+1,log:[...(q.log||[]),new Date().toISOString()].slice(-2000),steps:(q.steps||[]).map(s=>({...s,ok:false}))}}
 function toggle(q){
  if(q.done)return quiet(put(q.id,{...q,done:false,doneAt:null}));
  const back=()=>quiet(put(q.id,q));
@@ -540,12 +588,12 @@ $('new').onclick=()=>form();$('empty').querySelector('button').onclick=()=>form(
 function alarm(q){const n=next(q);if(!near(n))return render();quiet(put(q.id,{...q,alarm:+n}).then(()=>runAlarm(q.title,n)))}
 $('soon').onclick=e=>{const q=quests.get(e.target.dataset?.id);if(q)alarm(q)};
 $('test').onclick=()=>runAlarm('QuestLog denemesi',new Date(Date.now()+12e4));
-$('save-b').onclick=()=>give(JSON.stringify({app:'quest-log',saved:new Date().toISOString(),quests:Object.fromEntries([...quests].map(([k,{id,...v}])=>[k,v]))},null,1),'quest-log-yedek-'+iso(new Date())+'.json','application/json');
+$('save-b').onclick=()=>give(JSON.stringify({app:'quest-log',saved:new Date().toISOString(),quests:read()},null,1),'quest-log-yedek-'+iso(new Date())+'.json','application/json');
 $('load-b').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());if(j.app!=='quest-log'||!j.quests||typeof j.quests!=='object')throw 0;
-  let n=0;for(const[k,v]of Object.entries(j.quests))if(/^[\w-]{1,64}$/.test(k)&&v&&typeof v.title==='string'&&(!v.due||/^\d{4}-\d\d-\d\d$/.test(v.due))&&(!v.steps||Array.isArray(v.steps))){await put(k,v);n++}
-  toast(n+' görev yüklendi.')}catch{toast('Bu dosya yüklenemedi. QuestLog yedeği seçtiğinden emin ol.')}};
+  let n=0;for(const[k,v]of Object.entries(j.quests))if(/^[\w-]{1,64}$/.test(k)&&v&&typeof v.title==='string'&&(!v.due||/^\d{4}-\d\d-\d\d$/.test(v.due))&&(!v.steps||Array.isArray(v.steps))){k.startsWith('day-')?await putDay(k.slice(4),v):await put(k,v);n++}
+  emit();toast('Yedek yüklendi: '+n+' kayıt.')}catch{toast('Bu dosya yüklenemedi. QuestLog yedeği seçtiğinden emin ol.')}};
 const calNote=q=>q.cal?' Takvimdeki hatırlatmasını da sil.':'';
 const remove=q=>quiet(put(q.id,null).then(()=>toast('Görev silindi.'+calNote(q),()=>quiet(put(q.id,q)))));
 $('f-freq').onchange=showFreq;$('fdel').onclick=()=>{const q=quests.get(editing);$('dlg').close();if(q)remove(q)};
@@ -564,9 +612,19 @@ $('f').onsubmit=async e=>{
  catch{err('Kaydedilemedi. Telefonda boş yer olduğunu kontrol edip tekrar dene.')}finally{$('save').disabled=false}};
 $('toast').lastElementChild.onclick=()=>{const u=undo;$('toast').hidden=true;u&&u()};
 $('q').oninput=render;
+function editDay(k,v){dedit=k;const n=v||dnotes.get(k)||{};$('ddt').textContent=day(k).toLocaleDateString('tr',{day:'numeric',month:'long',year:'numeric'});$('d-title').value=n.title||'';$('d-note').value=n.note||'';$('derr').hidden=true;$('dday').showModal();$('d-title').focus()}
+$('d-cancel').onclick=()=>$('dday').close();
+$('df').onsubmit=async e=>{e.preventDefault();const old=dnotes.get(dedit);
+ try{await putDay(dedit,{type:'day',title:$('d-title').value.trim(),note:$('d-note').value.trim()});$('dday').close();toast(dnotes.has(dedit)?'Gün kaydedildi.':old?'Günün adı ve açıklaması silindi.':'Boş bırakıldı, kaydedilmedi.')}
+ catch{$('derr').textContent='Kaydedilemedi. Telefonda boş yer olduğunu kontrol edip tekrar dene.';$('derr').hidden=false}};
+$('gd').onchange=()=>{const k=$('gd').value;if(!/^\d{4}-\d\d-\d\d$/.test(k)||k>iso(new Date()))return;jump=k;kind='all';$('q').value='';openDay(k);render();$('day-'+k)?.scrollIntoView({block:'center'})};
 for(const id of['kind','view'])$(id).onclick=e=>{const v=e.target.dataset.v;if(!v)return;id==='kind'?kind=v:view=v;render()};
 $('list').onclick=e=>{
- const b=e.target.closest('[data-a]');if(!b)return;const q=quests.get(b.closest('.quest').dataset.id);if(!q)return;
+ const b=e.target.closest('[data-a]');if(!b)return;
+ if(b.dataset.a==='day'){dopen=dopen===b.dataset.d?'':b.dataset.d;return render()}
+ if(b.dataset.a==='year'){const y=b.dataset.y;yopen.has(y)?yopen.delete(y):yopen.add(y);return render()}
+ if(b.dataset.a==='dedit')return editDay(b.dataset.d);
+ const q=quests.get(b.closest('.quest').dataset.id);if(!q)return;
  const a=b.dataset.a;
  if(a==='toggle')toggle(q);
  if(a==='open'){const o=open.has(q.id);open.clear();o||open.add(q.id);render()}
@@ -591,7 +649,7 @@ render();
 // Kayıtlar yalnızca bu cihazda (localStorage) durur.
 const KEY='quest-log-v1';
 const read=()=>JSON.parse(localStorage.getItem(KEY)||'{}');
-const emit=()=>{const m=read();quests.clear();for(const k in m)quests.set(k,{...m[k],id:k});render()};
+const emit=()=>{const m=read();quests.clear();dnotes.clear();for(const k in m)k.startsWith('day-')?dnotes.set(k.slice(4),m[k]):quests.set(k,{...m[k],id:k});render()};
 db={doc:p=>{const k=p.split('/')[1],w=async f=>{const m=read();f(m);localStorage.setItem(KEY,JSON.stringify(m));changed()};return{set:d=>w(m=>m[k]=d),delete:()=>w(m=>delete m[k])}}};
 try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t');state='ok';emit();$('new').disabled=false;addEventListener('storage',e=>e.key===KEY&&emit())}catch{state='err';render()}
 navigator.storage?.persist?.().catch(()=>{});
@@ -681,10 +739,10 @@ $('s-code').onclick=()=>copy('QL1.'+b64(te.encode(JSON.stringify({u:sc.url,s:sc.
 let cut=0;$('s-cut').onclick=()=>{if(Date.now()-cut>6000){cut=Date.now();return msg('Kurtarma kodunu sakladıysan bağlantıyı kaldırmak için yeniden dokun. Görevlerin telefonda kalır.')}
  clearTimeout(timer);sc=null;localStorage.removeItem(SK);navigator.serviceWorker?.ready.then(r=>r.pushManager?.getSubscription()).then(s=>s?.unsubscribe()).catch(()=>{});msg('Bağlantı kaldırıldı.');status()};
 
-const goTo=id=>{if(!quests.has(id))return;view=quests.get(id).done?'done':'open';kind='all';$('q').value='';open.clear();open.add(id);render();$('r-'+id)?.scrollIntoView({block:'center'})};
+const goTo=id=>{if(!quests.has(id))return;view=quests.get(id).done?'done':'open';kind='all';$('q').value='';open.clear();open.add(id);if(quests.get(id).done&&quests.get(id).doneAt)openDay(iso(new Date(quests.get(id).doneAt)));render();$('r-'+id)?.scrollIntoView({block:'center'})};
 if('serviceWorker'in navigator){
  const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!$('dlg').open&&!$('s-url').value)location.reload()});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!$('dlg').open&&!$('dday').open&&!$('s-url').value)location.reload()});
  navigator.serviceWorker.addEventListener('message',e=>goTo(e.data?.open))}
 const qp=new URLSearchParams(location.search).get('q');if(qp){history.replaceState(null,'',location.pathname);goTo(qp)}
 if(state==='ok'){savePlan();status();wake();
