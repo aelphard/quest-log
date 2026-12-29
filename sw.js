@@ -1,5 +1,5 @@
 // Uygulamayı telefona kaydeder, internet yoksa bu kopyadan açar ve bildirimleri gösterir.
-const C='quest-log-v5',FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
+const C='quest-log-v7',FILES=['./','index.html','manifest.webmanifest','simge-180.png','simge-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('quest-log-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -13,7 +13,7 @@ self.addEventListener('fetch',e=>{
 const kv=(mode,f)=>new Promise((ok,no)=>{const o=indexedDB.open('quest-log',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>no(o.error);
   o.onsuccess=()=>{const t=o.result.transaction('kv',mode),r=f(t.objectStore('kv'));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onerror=()=>{o.result.close();no(t.error)}}});
 const get=k=>kv('readonly',s=>s.get(k)),set=(k,v)=>kv('readwrite',s=>s.put(v,k));
-const show=(title,body,tag,id)=>self.registration.showNotification(title,{body,tag,icon:'icon-180.png',data:{id}});
+const show=(title,body,tag,id)=>self.registration.showNotification(title,{body,tag,icon:'simge-180.png',data:{id}});
 
 // Gelen dürtme boştur; ne yazılacağı telefondaki plandan okunur.
 self.addEventListener('push',e=>e.waitUntil((async()=>{

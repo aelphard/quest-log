@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QuestLog</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="simge-180.png">
+<link rel="icon" href="simge-180.png">
 <meta name="theme-color" content="#243a44">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,7 +123,9 @@ h2 span{order:2}
 #foot li button{margin-top:6px}#foot li{margin-bottom:8px}#foot ol{padding-left:22px;max-width:62ch}#foot b{color:var(--ink)}
 .why{border-left:0;margin:0 0 12px}.why b{display:block;font-weight:400;font-size:15px;color:var(--soft)}.why span{display:block;margin-bottom:8px;overflow-wrap:anywhere}
 .chk>div{display:flex;align-items:center;border-bottom:1px solid #d3dbda}.chk label{flex:1}.chk>div button{flex:none;width:44px;padding:0;font-size:22px;color:var(--soft)}
-.chk .ok span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--soft)}
+.chk label{flex-wrap:wrap;gap:0 10px!important;padding-block:8px}.chk label>span{flex:1}.chk label small{flex-basis:100%;padding-left:41px;font-size:14px;color:var(--soft)}
+.rp{position:relative;flex:none;width:40px;height:44px;display:grid;place-items:center;color:var(--soft)}.rp svg{width:20px;height:20px}.rp.on{color:#9c2a1c}.rp select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}.rp:has(:focus-visible){outline:3px solid var(--sun)}
+.chk .ok label>span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--soft)}
 .add{display:flex;gap:8px;margin-top:10px}.add input{flex:1;margin:0;width:auto;height:46px;background:#fff;color:#152024;border:1px solid var(--line);font-size:17px}.add button{flex:none;width:46px;padding:0;font-size:24px;border:1px solid var(--line)}
 [data-tema=buro] .quest{--ink:#152024;--soft:#3d4e52;--line:#7f9194;--sun:#152024;--hot:#8f2417;background:#b9c7c8;color:var(--ink);border:0;margin:0 0 8px}
 [data-tema=buro] h2{margin-bottom:10px}[data-tema=buro] h2 span{font-family:"Courier Prime",monospace}
@@ -453,14 +455,17 @@ const buro=()=>document.documentElement.dataset.tema==='buro';
 const tape=q=>{if(q.done)return 0;if(!q.due)return 1;const e=+end(q),c=Math.min(+new Date(q.created||0)||0,e-1),s=q.rep?e-{d:1,w:7,m:30}[q.rep]*DAY:c;return Math.min(1,Math.max(0,(e-Date.now())/(e-s)))};
 const mark=(q)=>buro()?`<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#eef2f1" stroke="#3d4e52" stroke-width="1.5"/><circle cx="22" cy="22" r="${(8+11*tape(q)).toFixed(1)}" fill="#4d3527"/><circle cx="22" cy="22" r="6" fill="#eef2f1"/><circle cx="22" cy="22" r="2" fill="#3d4e52"/></svg>`:`<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 2 28 15 15 28 2 15Z" fill="${q.done?'#444d52':q.kind==='main'?'#a9d3dc':'none'}" stroke="${q.done?'#a9b1b3':'#a9d3dc'}" stroke-width="2"/>${q.done?'<path d="m9 15 4 4 8-8" fill="none" stroke="#eceae4" stroke-width="2.5"/>':''}</svg>`;
 
-const draft=new Map();
+const draft=new Map(),REP={d:'Her gün',w:'Her hafta',m:'Her ay'};
+// Tekrarlanan madde yeni gün, hafta (pazartesi) veya ayda kendiliğinden yeniden açılır.
+const isOk=(x,q)=>{if(!x.ok||!x.r||q.done)return!!x.ok;const s=day(iso(new Date()));if(x.r==='w')s.setDate(s.getDate()-(s.getDay()||7)+1);if(x.r==='m')s.setDate(1);return(x.at||0)>=+s};
+
 function row(q){
  const id=esc(q.id),st=q.steps||[],[t,c]=q.done?[q.doneAt?new Date(q.doneAt).toLocaleDateString('tr',{day:'numeric',month:'short'}):'','none']:left(q);
- const sub=[when(q),{d:'her gün',w:'her hafta',m:'her ay'}[q.rep],q.times?q.times+' kez bitti':'',st.length?st.filter(s=>s.ok).length+'/'+st.length+' madde':''].filter(Boolean).join(', ');
+ const sub=[when(q),{d:'her gün',w:'her hafta',m:'her ay'}[q.rep],q.times?q.times+' kez bitti':'',st.length?st.filter(s=>isOk(s,q)).length+'/'+st.length+' madde':''].filter(Boolean).join(', ');
  const on=open.has(q.id),info=[['Tür',q.kind==='main'?'Ana görev':'Yan görev'],['Son tarih',when(q)||'Yok'],['Tekrar',{d:'Her gün',w:'Her hafta',m:'Her ay'}[q.rep]],['Son tarih bildirimi',warn(q)],['Düzenli hatırlatma',freq(q)],['Hatırlatma saati',warn(q)||freq(q)?q.rtime||'09:00':'']].filter(x=>x[1]);
  return`<div class="quest ${q.kind==='main'?'main':''} ${q.done?'done':''} ${on?'on':''}" id="r-${id}" data-id="${id}">
 <button class="head" id="n-${id}" data-a="open" aria-expanded="${on}">${mark(q)}<span class="name"><b>${esc(q.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="left ${c}">${esc(t)}</span></button>
-${on?`<div class="more"><p class="${q.note?'':'no'}">${q.note?esc(q.note):'Açıklama eklenmemiş.'}</p><dl>${info.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="chk">${st.map((x,i)=>`<div class="${x.ok?'ok':''}"><label><input type="checkbox" id="s-${id}-${i}" data-i="${i}" ${x.ok?'checked':''} ${q.done?'disabled':''}><span>${esc(x.t)}</span></label>${q.done?'':`<button id="x-${id}-${i}" data-a="cut" data-n="${i}" aria-label="Maddeyi sil: ${esc(x.t)}">×</button>`}</div>`).join('')}${q.done?'':`<form class="add" data-id="${id}"><input id="i-${id}" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Checklist'e madde ekle" aria-label="Checklist'e madde ekle" value="${esc(draft.get(q.id)||'')}"><button aria-label="Ekle">+</button></form>`}</div>${rem(q,id)}<div class="btns"><button class="go" id="t-${id}" data-a="toggle">${buro()?(q.done?'Dosyayı yeniden aç':'Dosyayı kapat'):q.done?'Yeniden aç':'Tamamla'}</button><button id="e-${id}" data-a="edit">Düzenle</button><button id="d-${id}" data-a="del" class="del">Sil</button></div></div>`:''}</div>`}
+${on?`<div class="more"><p class="${q.note?'':'no'}">${q.note?esc(q.note):'Açıklama eklenmemiş.'}</p><dl>${info.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="chk">${st.map((x,i)=>`<div class="${isOk(x,q)?'ok':''}"><label><input type="checkbox" id="s-${id}-${i}" data-i="${i}" ${isOk(x,q)?'checked':''} ${q.done?'disabled':''}><span>${esc(x.t)}</span>${x.r?`<small>${REP[x.r]}</small>`:''}</label>${q.done?'':`<span class="rp ${x.r?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 12-4l2 2M19 4v5h-5M19 13a7 7 0 0 1-12 4l-2-2M5 20v-5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><select id="p-${id}-${i}" data-p="${i}" aria-label="Tekrar: ${esc(x.t)}">${[['','Tek sefer'],...Object.entries(REP)].map(([k,n])=>`<option value="${k}" ${k===(x.r||'')?'selected':''}>${n}</option>`).join('')}</select></span><button id="x-${id}-${i}" data-a="cut" data-n="${i}" aria-label="Maddeyi sil: ${esc(x.t)}">×</button>`}</div>`).join('')}${q.done?'':`<form class="add" data-id="${id}"><input id="i-${id}" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Checklist'e madde ekle" aria-label="Checklist'e madde ekle" value="${esc(draft.get(q.id)||'')}"><button aria-label="Ekle">+</button></form>`}</div>${rem(q,id)}<div class="btns"><button class="go" id="t-${id}" data-a="toggle">${buro()?(q.done?'Dosyayı yeniden aç':'Dosyayı kapat'):q.done?'Yeniden aç':'Tamamla'}</button><button id="e-${id}" data-a="edit">Düzenle</button><button id="d-${id}" data-a="del" class="del">Sil</button></div></div>`:''}</div>`}
 
 function render(){
  for(const[id,v]of[['kind',kind],['view',view]])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v);
@@ -553,7 +558,7 @@ $('f').onsubmit=async e=>{
  if(v.freq==='w'&&!v.wdays.length)return err('Hatırlatma için en az bir gün seç.');
  v.every=v.every||1;const since=v.freq&&q.freq===v.freq&&(v.freq!=='d'||q.every===v.every)&&q.since||iso(new Date());
  const was=[...(q.steps||[])];
- const steps=v.steps.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,100).map(t=>{const i=was.findIndex(s=>s.t===t);return{t,ok:i>=0?was.splice(i,1)[0].ok:false}});
+ const steps=v.steps.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,100).map(t=>{const i=was.findIndex(s=>s.t===t);return i>=0?was.splice(i,1)[0]:{t,ok:false}});
  const id=q.id||crypto.randomUUID();$('save').disabled=true;
  try{await put(id,{done:false,times:0,created:new Date().toISOString(),...q,...v,note:v.note.trim(),steps,since,warn:+v.warn,anchor:v.due?(q.due===v.due&&q.anchor)||day(v.due).getDate():null});$('dlg').close();toast(q.id?'Görev güncellendi.':'Görev eklendi.')}
  catch{err('Kaydedilemedi. Telefonda boş yer olduğunu kontrol edip tekrar dene.')}finally{$('save').disabled=false}};
@@ -574,7 +579,9 @@ $('list').oninput=e=>{const f=e.target.closest('.add');if(f)draft.set(f.dataset.
 $('list').onsubmit=e=>{const f=e.target.closest('.add');if(!f)return;e.preventDefault();const q=quests.get(f.dataset.id),t=f.elements[0].value.trim();if(!q||!t)return;
  if((q.steps||[]).length>=100)return toast('Bir görevde en fazla 100 madde olabilir.');
  draft.delete(q.id);quiet(put(q.id,{...q,steps:[...(q.steps||[]),{t,ok:false}]}).catch(()=>{draft.set(q.id,t);render()}));$('i-'+q.id)?.focus({preventScroll:true})};
-$('list').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;const q=quests.get(e.target.closest('.quest').dataset.id);quiet(put(q.id,{...q,steps:q.steps.map((s,j)=>j==i?{...s,ok:e.target.checked}:s)}))};
+$('list').onchange=e=>{
+ if(e.target.dataset.p!=null){const n=+e.target.dataset.p,q=quests.get(e.target.closest('.quest').dataset.id);return quiet(put(q.id,{...q,steps:q.steps.map((s,j)=>j===n?{...s,r:e.target.value,ok:isOk(s,q),at:s.at||Date.now()}:s)}))}
+const i=e.target.dataset.i;if(i==null)return;const q=quests.get(e.target.closest('.quest').dataset.id);quiet(put(q.id,{...q,steps:q.steps.map((s,j)=>j==i?{...s,ok:e.target.checked,at:Date.now()}:s)}))};
 $('flags').onclick=e=>{const b=e.target.closest('.flag');if(!b)return;view='open';kind='all';$('q').value='';open.clear();open.add(b.dataset.id);render();const r=$('r-'+b.dataset.id);r?.scrollIntoView({block:'center'});};
 
 const ro=new ResizeObserver(scene);ro.observe($('scene'));
