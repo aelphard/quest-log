@@ -34,13 +34,22 @@ button{cursor:pointer;min-height:44px;border:0;background:none;padding:0 14px;bo
 #scene .wrap{position:relative;padding-top:20px;display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
 h1{font-size:38px}
 #snow{position:absolute;inset:-180px 0 0;background:radial-gradient(circle,#fff 1.2px,#fff0 1.8px) 0 0/90px 90px,radial-gradient(circle,#ffffffa0 1px,#fff0 1.6px) 35px 50px/60px 60px;opacity:.5;animation:fall 14s linear infinite;pointer-events:none}@keyframes fall{to{transform:translate3d(0,180px,0)}}
-#office{display:none}
 [data-tema=buro]{--bg:#17252c;--up:#20333c;--line:#46606b;--ink:#e8ecea;--soft:#a9bbc0;--sun:#a8c6cd;--hot:#f29180}
 [data-tema=buro] body{font:16px/1.45 "Courier Prime","Courier New",monospace}
 [data-tema=buro] :is(h1,h2,.big){font-family:"Archivo Narrow","Arial Narrow",sans-serif}
-[data-tema=buro] #scene{background:linear-gradient(#fdfefb,#fdfefb) 72% 12px/128px 8px no-repeat,linear-gradient(#243a44,#243a44) 0 0/100% 30px no-repeat,linear-gradient(#5a443a,#5a443a) 0 226px/100% 6px no-repeat,linear-gradient(#3a2c26,#3a2c26) 0 226px/100% 200px no-repeat,repeating-linear-gradient(#35505c 0 33px,#2d4550 33px 35px)}
+[data-tema=buro] #scene{background:linear-gradient(#fdfefb,#fdfefb) 72% 12px/128px 8px no-repeat,linear-gradient(#243a44,#243a44) 0 0/100% 30px no-repeat,repeating-linear-gradient(#35505c 0 33px,#2d4550 33px 35px)}
 [data-tema=buro] #scene>svg,[data-tema=buro] #snow{display:none}
-[data-tema=buro] #scene>#office{display:block;inset:0 auto auto 50%;width:380px;height:350px;margin-left:-190px;overflow:visible}
+[data-tema=buro] #scene{height:auto}
+#desk{position:relative;height:186px;background:linear-gradient(#5a443a,#5a443a) 0 60px/100% 6px no-repeat,linear-gradient(#3a2c26,#3a2c26) 0 60px/100% 130px no-repeat}
+#office{display:block!important;position:absolute;left:50%;top:0;width:380px;height:186px;margin-left:-190px}
+#board{position:relative;width:min(620px,calc(100% - 36px));margin:16px auto 10px;border:7px solid #2a1f1a;background:radial-gradient(#5a4539 1px,transparent 1.500px) 0 0/9px 11px,radial-gradient(#806a5b 1px,transparent 1.500px) 4px 6px/13px 10px,#6b5546}
+#board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#board button{position:absolute;min-height:0;padding:0 10px;background:#eef2f1;color:#152024;border-radius:0;font:500 16px/1.2 "Archivo Narrow",sans-serif;text-align:start;display:flex;align-items:center;box-shadow:2px 3px 0 #0000004d}
+#board button>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#board .pm{gap:10px;font-size:18px;border-top:5px solid #9c2a1c}#board .pm svg{flex:none;width:38px;height:38px}#board .pm small{display:block;font-size:14px;color:#3d4e52}#board .pm small.late{color:#9c2a1c}
+#board .ok{background:#c3cecd;color:#46575b}#board .ok>span{text-decoration:line-through}
+#board p{margin:0;padding:18px;text-align:center;font:500 17px/1.35 "Archivo Narrow",sans-serif;color:#eef2f1}
+.acts .go{flex:1 1 100%!important}.acts button:not(.go){flex:1}
 [data-tema=buro] #scene .wrap{padding-top:38px}
 [data-tema=buro] #next{font:18px/1.35 "Archivo Narrow",sans-serif;-webkit-line-clamp:2}
 [data-tema=buro] :is(.seg,.tick,form label,.go,.btns button,#soon button,#foot button){font-family:"Archivo Narrow",sans-serif;font-weight:500}[data-tema=buro] :is(.go,.btns button){font-size:17px}
@@ -66,17 +75,16 @@ h1{font-size:38px}
 <path d="M640 236 700 206 760 236V252H640Z" fill="#171d20"/><path d="M634 238 700 203 766 238 760 240 700 211 640 240Z" fill="#eef3f3"/><path d="M700 204 690 190M700 204 710 190" stroke="#171d20" stroke-width="4"/><path d="M694 230h12v20h-12Z" fill="#ffb469"/>
 </svg>
 <div id="snow"></div>
-<svg id="office" viewBox="0 0 380 350" aria-hidden="true">
-<g id="cab"><path d="M292 84h72v142h-72z" fill="#1f3038"/><path d="M297 90h62v40h-62zM297 136h62v40h-62zM297 182h62v40h-62z" fill="#4a636d"/><path d="M318 106h20v4h-20zM318 152h20v4h-20zM318 198h20v4h-20z" fill="#b9c7c8"/></g>
-<use href="#cab" x="78"/><use href="#cab" x="156"/>
-<path d="M40 140H222V242H40Z" fill="#1a1a1a"/><path d="M46 146H216V210H46Z" fill="#c3c8c6"/><path d="M96 198Q131 212 166 198" fill="none" stroke="#4d3527" stroke-width="3"/>
+
+<svg id="hill" aria-hidden="true"></svg>
+<div class="wrap"><div><h1>QuestLog</h1><p id="next">Görevler yükleniyor…</p></div><button id="new" class="go" disabled>Yeni görev</button></div>
+<div id="board"></div>
+<div id="desk"><svg id="office" viewBox="0 0 380 186" aria-hidden="true"><g transform="translate(-1 -88) scale(.62)"><path d="M40 140H222V242H40Z" fill="#1a1a1a"/><path d="M46 146H216V210H46Z" fill="#c3c8c6"/><path d="M96 198Q131 212 166 198" fill="none" stroke="#4d3527" stroke-width="3"/>
 <g class="reel"><circle cx="90" cy="176" r="28" fill="#4d3527"/><circle cx="90" cy="176" r="15" fill="#eceff0"/><path d="M90 164v24M80 170l20 12M80 182l20-12" stroke="#515756" stroke-width="3"/></g>
 <g class="reel"><circle cx="172" cy="176" r="28" fill="#eceff0"/><circle cx="172" cy="176" r="17" fill="#4d3527"/><circle cx="172" cy="176" r="12" fill="#eceff0"/><path d="M172 166v20M164 171l16 10M164 181l16-10" stroke="#515756" stroke-width="3"/></g>
 <path d="M122 200h18v10h-18z" fill="#1a1a1a"/><path d="M54 218h16v14H54zM76 218h16v14H76zM98 218h16v14H98z" fill="#c3c8c6"/><path d="M120 218h16v14h-16z" fill="#9c2a1c"/><path d="M160 216h48v18h-48z" fill="#e4ebea"/><path d="M184 234l12-14" stroke="#9c2a1c" stroke-width="2"/>
-<path d="M256 240V200" stroke="#111" stroke-width="4"/><path d="M247 180h18v24h-18z" fill="#111"/><path d="M249 184h14M249 189h14M249 194h14" stroke="#87908f" stroke-width="2"/><path d="M240 238h32v6h-32z" fill="#111"/></svg>
-<svg id="hill" aria-hidden="true"></svg>
-<div class="wrap"><div><h1>QuestLog</h1><p id="next">Görevler yükleniyor…</p></div><button id="new" class="go" disabled>Yeni görev</button></div>
-<div id="flags"></div>
+</g><g transform="translate(-24 -121) scale(.75)"><path d="M256 240V200" stroke="#111" stroke-width="4"/><path d="M247 180h18v24h-18z" fill="#111"/><path d="M249 184h14M249 189h14M249 194h14" stroke="#87908f" stroke-width="2"/><path d="M240 238h32v6h-32z" fill="#111"/></g>
+<path d="M262 52h84v10h-84z" fill="#b9c7c8"/><path d="M268 42h80v10h-80z" fill="#8fa3a5"/><path d="M260 32h78v10h-78z" fill="#b9c7c8"/><path d="M262 60h84v2h-84zM268 50h80v2h-80zM260 40h78v2h-78z" fill="#5d7073"/><path d="M284 14h24v18h-24z" fill="#9c2a1c"/><path d="M308 18h8v9h-8" fill="none" stroke="#9c2a1c" stroke-width="3"/></svg><div id="flags"></div></div>
 </header>
 
 <style>
@@ -486,11 +494,11 @@ const isOk=(x,q)=>{if(!x.ok||!x.r||q.done)return!!x.ok;const s=day(iso(new Date(
 
 function row(q){
  const id=esc(q.id),st=q.steps||[],[t,c]=q.done?[q.doneAt?hm(new Date(q.doneAt)):'','none']:left(q);
- const sub=[when(q),{d:'her gün',w:'her hafta',m:'her ay'}[q.rep],q.times?q.times+' kez bitti':'',st.length?st.filter(s=>isOk(s,q)).length+'/'+st.length+' madde':''].filter(Boolean).join(', ');
+ const sub=[!q.done&&q.pin&&pinned()?.id===q.id?'panoda':'',when(q),{d:'her gün',w:'her hafta',m:'her ay'}[q.rep],q.times?q.times+' kez bitti':'',st.length?st.filter(s=>isOk(s,q)).length+'/'+st.length+' madde':''].filter(Boolean).join(', ');
  const on=open.has(q.id),info=[['Tür',q.kind==='main'?'Ana görev':'Yan görev'],['Son tarih',when(q)||'Yok'],['Tekrar',{d:'Her gün',w:'Her hafta',m:'Her ay'}[q.rep]],['Son tarih bildirimi',warn(q)],['Düzenli hatırlatma',freq(q)],['Hatırlatma saati',warn(q)||freq(q)?q.rtime||'09:00':'']].filter(x=>x[1]);
  return`<div class="quest ${q.kind==='main'?'main':''} ${q.done?'done':''} ${on?'on':''}" id="r-${id}" data-id="${id}">
 <div class="head"><button class="ico" id="k-${id}" data-a="${on?'icon':'open'}" aria-label="${on?'İkonu değiştir':'Görevi aç'}: ${esc(q.title)}">${mark(q)}</button><button class="hb" id="n-${id}" data-a="open" aria-expanded="${on}"><span class="name"><b>${esc(q.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="left ${c}">${esc(t)}</span></button></div>
-${on?`<div class="more"><p class="${q.note?'':'no'}">${q.note?esc(q.note):'Açıklama eklenmemiş.'}</p><dl>${info.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="chk">${st.map((x,i)=>`<div class="${isOk(x,q)?'ok':''}"><label><input type="checkbox" id="s-${id}-${i}" data-i="${i}" ${isOk(x,q)?'checked':''} ${q.done?'disabled':''}><span>${esc(x.t)}</span>${x.r?`<small>${REP[x.r]}</small>`:''}</label>${q.done?'':`<span class="rp ${x.r?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 12-4l2 2M19 4v5h-5M19 13a7 7 0 0 1-12 4l-2-2M5 20v-5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><select id="p-${id}-${i}" data-p="${i}" aria-label="Tekrar: ${esc(x.t)}">${[['','Tek sefer'],...Object.entries(REP)].map(([k,n])=>`<option value="${k}" ${k===(x.r||'')?'selected':''}>${n}</option>`).join('')}</select></span><button id="x-${id}-${i}" data-a="cut" data-n="${i}" aria-label="Maddeyi sil: ${esc(x.t)}">×</button>`}</div>`).join('')}${q.done?'':`<form class="add" data-id="${id}"><input id="i-${id}" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Checklist'e madde ekle" aria-label="Checklist'e madde ekle" value="${esc(draft.get(q.id)||'')}"><button aria-label="Ekle">+</button></form>`}</div>${rem(q,id)}<div class="btns"><button class="go" id="t-${id}" data-a="toggle">${buro()?(q.done?'Dosyayı yeniden aç':'Dosyayı kapat'):q.done?'Yeniden aç':'Tamamla'}</button><button id="e-${id}" data-a="edit">Düzenle</button><button id="d-${id}" data-a="del" class="del">Sil</button></div></div>`:''}</div>`}
+${on?`<div class="more"><p class="${q.note?'':'no'}">${q.note?esc(q.note):'Açıklama eklenmemiş.'}</p><dl>${info.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="chk">${st.map((x,i)=>`<div class="${isOk(x,q)?'ok':''}"><label><input type="checkbox" id="s-${id}-${i}" data-i="${i}" ${isOk(x,q)?'checked':''} ${q.done?'disabled':''}><span>${esc(x.t)}</span>${x.r?`<small>${REP[x.r]}</small>`:''}</label>${q.done?'':`<span class="rp ${x.r?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 12-4l2 2M19 4v5h-5M19 13a7 7 0 0 1-12 4l-2-2M5 20v-5h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><select id="p-${id}-${i}" data-p="${i}" aria-label="Tekrar: ${esc(x.t)}">${[['','Tek sefer'],...Object.entries(REP)].map(([k,n])=>`<option value="${k}" ${k===(x.r||'')?'selected':''}>${n}</option>`).join('')}</select></span><button id="x-${id}-${i}" data-a="cut" data-n="${i}" aria-label="Maddeyi sil: ${esc(x.t)}">×</button>`}</div>`).join('')}${q.done?'':`<form class="add" data-id="${id}"><input id="i-${id}" maxlength="200" enterkeyhint="done" autocomplete="off" placeholder="Checklist'e madde ekle" aria-label="Checklist'e madde ekle" value="${esc(draft.get(q.id)||'')}"><button aria-label="Ekle">+</button></form>`}</div>${rem(q,id)}<div class="btns acts"><button class="go" id="t-${id}" data-a="toggle">${buro()?(q.done?'Dosyayı yeniden aç':'Dosyayı kapat'):q.done?'Yeniden aç':'Tamamla'}</button><button id="e-${id}" data-a="edit">Düzenle</button>${q.done?'':`<button id="g-${id}" data-a="pin">${pinned()?.id===q.id?'Panodan kaldır':'Sabitle'}</button>`}<button id="d-${id}" data-a="del" class="del">Sil</button></div></div>`:''}</div>`}
 
 // ---- Geçmiş: günlerin adı, açıklaması ve o gün bitenler ----
 const dnotes=new Map(),yopen=new Set();let dopen='',jump='',dedit='';
@@ -549,9 +557,30 @@ function render(){
   $('empty').querySelector('p').textContent=none?buro()?'Son tarihi olan görevler masaya dosya olarak dizilir. Ne kadar soldaysa süresi o kadar az demektir.':'Son tarihi olan görevler yukarıdaki yola taş olarak dikilir. Ateşe ne kadar yakınsa süresi o kadar az demektir.':s||kind!=='all'?'Aramayı veya filtreyi değiştir.':'Aktif görevin kalmadı.'}
 }
 
+// ---- Pano: tek sabit görev ve kırmızı iple bağlı checklist'i ----
+const pinned=()=>[...quests.values()].filter(q=>q.pin&&!q.done).sort((a,b)=>b.pin-a.pin)[0];
+function board(){
+ const el=$('board'),q=pinned(),f=document.activeElement?.id;
+ if(state!=='ok'||!q){el.style.height='';el.innerHTML=state==='ok'?'<p>Pano boş. Bir görevi açıp Sabitle dersen burada durur.</p>':'<p>&nbsp;</p>';return}
+ const W=el.clientWidth,st=(q.steps||[]).map((x,n)=>({x,n,ok:isOk(x,q)}));
+ // En çok 8 not sığar; fazlası varsa önce yapılmamışlar gösterilir.
+ let it=st,more=0;if(st.length>8){it=[...st.filter(z=>!z.ok),...st.filter(z=>z.ok)].slice(0,7).sort((a,b)=>a.n-b.n);more=st.length-7}
+ const n=it.length+(more?1:0),G=44,cw=(W-24-G)/2,mw=Math.min(300,W-60),mx=(W-mw)/2,my=16,mh=62,y0=my+mh+26,px=W/2,py=my+mh-4;
+ const pos=i=>({x:i%2?12+cw+G:12,y:y0+(i>>1)*58,ex:i%2?12+cw+G+5:12+cw-5}),H=n?y0+Math.ceil(n/2)*58+4:my+mh+16;
+ el.style.height=H+14+'px';
+ const [t,c]=left(q),rot=[-1.2,.9,.7,-1,1.1,-.6,-.8,1];
+ const card=(i,cl,id,a,txt)=>{const p=pos(i);return`<button class="${cl}" id="${id}" ${a} style="left:${p.x}px;top:${p.y}px;width:${cw}px;height:46px;transform:rotate(${rot[i]}deg);transform-origin:${i%2?'left':'right'} center;padding-${i%2?'left':'right'}:16px"><span>${txt}</span></button>`};
+ el.innerHTML=`<button class="pm" id="pin-m" data-go="${esc(q.id)}" aria-label="Sabit görevi aç: ${esc(q.title)}" style="left:${mx}px;top:${my}px;width:${mw}px;height:${mh}px">${mark(q)}<span>${esc(q.title)}<small class="${c}">${esc(t)}${st.length?', '+st.filter(z=>z.ok).length+'/'+st.length+' madde':''}</small></span></button>`
+ +it.map((z,i)=>card(i,z.ok?'ok':'','pin-'+z.n,`data-n="${z.n}" aria-pressed="${z.ok}"`,esc(z.x.t))).join('')+(more?card(7,'','pin-more',`data-go="${esc(q.id)}"`,'+'+more+' madde daha'):'')
+ +`<svg aria-hidden="true">${Array.from({length:n},(_,i)=>{const p=pos(i),y=p.y+23,z=it[i];return`<path d="M${px} ${py}Q${px+(p.ex-px)*.35} ${py+(y-py)*.72} ${p.ex} ${y}" fill="none" stroke="#c8321f" stroke-width="2" ${z?.ok?'opacity=".45"':''}/><circle cx="${p.ex}" cy="${y}" r="4.500" fill="#c8321f" stroke="#5e130b"/>`}).join('')}<circle cx="${px}" cy="${n?py:my+6}" r="6" fill="#c8321f" stroke="#5e130b"/></svg>`;
+ if(f?.startsWith('pin-')&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true})}
+async function pin(q){const on=pinned()?.id===q.id;
+ for(const o of[...quests.values()])if(o.pin&&o.id!==q.id){const{pin:_,...x}=o;await put(o.id,x)}
+ const{pin:_,...x}=quests.get(q.id);await put(q.id,on?x:{...x,pin:Date.now()});toast(on?'Görev panodan kaldırıldı.':'Görev panoya sabitlendi.')}
 function scene(){
+ board();
  const w=$('scene').clientWidth,H=350,off=Math.max(0,(w-920)/2),x0=off+46,x1=w-off-40;
- const B=buro(),y=x=>B?298:276+Math.sin(x/w*5+.6)*13,
+ const B=buro(),y=x=>B?122:276+Math.sin(x/w*5+.6)*13,
   // Eşit okunur aralıklar: bugün 0, 1 gün .2, 1 hafta .46, 1 ay .72, 1 yıl 1
   px=d=>{const k=[[0,0],[1,.2],[7,.46],[30,.72],[365,1]];d=Math.min(Math.max(d,0),365);const i=Math.max(1,k.findIndex(z=>d<=z[0])),[a,b]=k[i-1],[c,e]=k[i];return x0+(x1-x0)*(b+(e-b)*(d-a)/(c-a))};
  let p='';for(let x=0;x<=w+20;x+=20)p+=`L${x} ${y(x).toFixed(1)}`;
@@ -650,6 +679,7 @@ $('list').onclick=e=>{
  if(a==='edit')form(q.id);
  if(a==='del')remove(q);
  if(a==='icon')pickIcon(q.id);
+ if(a==='pin')quiet(pin(q));
  if(a==='alarm')alarm(q);
  if(a==='cut'){const n=+b.dataset.n,old=q;quiet(put(q.id,{...q,steps:q.steps.filter((_,j)=>j!==n)}).then(()=>toast('Madde silindi.',()=>quiet(put(old.id,{...quests.get(old.id),steps:old.steps})))))}
  if(a==='cal'){const t=ics(q);if(t)give(t,'quest-hatirlatma.ics','text/calendar').then(ok=>{const c=quests.get(q.id);if(ok&&c)quiet(put(q.id,{...c,cal:sig(c)}))})}};
@@ -660,6 +690,8 @@ $('list').onsubmit=e=>{const f=e.target.closest('.add');if(!f)return;e.preventDe
 $('list').onchange=e=>{
  if(e.target.dataset.p!=null){const n=+e.target.dataset.p,q=quests.get(e.target.closest('.quest').dataset.id);return quiet(put(q.id,{...q,steps:q.steps.map((s,j)=>j===n?{...s,r:e.target.value,ok:isOk(s,q),at:s.at||Date.now()}:s)}))}
 const i=e.target.dataset.i;if(i==null)return;const q=quests.get(e.target.closest('.quest').dataset.id);quiet(put(q.id,{...q,steps:q.steps.map((s,j)=>j==i?{...s,ok:e.target.checked,at:Date.now()}:s)}))};
+$('board').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go)return goTo(b.dataset.go);
+ const q=pinned(),n=+b.dataset.n;if(q)quiet(put(q.id,{...q,steps:q.steps.map((x,j)=>j===n?{...x,ok:!isOk(x,q),at:Date.now()}:x)}))};
 $('flags').onclick=e=>{const b=e.target.closest('.flag');if(!b)return;view='open';kind='all';$('q').value='';open.clear();open.add(b.dataset.id);render();const r=$('r-'+b.dataset.id);r?.scrollIntoView({block:'center'});};
 
 const ro=new ResizeObserver(scene);ro.observe($('scene'));
