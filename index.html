@@ -43,11 +43,12 @@ h1{font-size:38px}
 #desk{position:relative;height:186px;background:linear-gradient(#5a443a,#5a443a) 0 60px/100% 6px no-repeat,linear-gradient(#3a2c26,#3a2c26) 0 60px/100% 130px no-repeat}
 #office{display:block!important;position:absolute;left:50%;top:0;width:380px;height:186px;margin-left:-190px}
 #board{position:relative;width:min(620px,calc(100% - 36px));margin:16px auto 10px;border:7px solid #2a1f1a;background:radial-gradient(#5a4539 1px,transparent 1.500px) 0 0/9px 11px,radial-gradient(#806a5b 1px,transparent 1.500px) 4px 6px/13px 10px,#6b5546}
-#board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#board button{position:absolute;min-height:0;padding:0 10px;background:#eef2f1;color:#152024;border-radius:0;font:500 16px/1.2 "Archivo Narrow",sans-serif;text-align:start;display:flex;align-items:center;box-shadow:2px 3px 0 #0000004d}
-#board button>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-#board .pm{gap:10px;font-size:18px;border-top:5px solid #9c2a1c}#board .pm svg{flex:none;width:38px;height:38px}#board .pm small{display:block;font-size:14px;color:#3d4e52}#board .pm small.late{color:#9c2a1c}
+#board>svg{z-index:2;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#board button{position:absolute;min-height:0;padding:0 10px;background:#eef2f1;color:#152024;border-radius:0;font:500 15px/1.15 "Archivo Narrow",sans-serif;text-align:center;display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 0 #0000004d}
+#board button>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#board .pm{flex-direction:column;justify-content:center;gap:1px;font-size:17px;line-height:1.12;border-top:5px solid #9c2a1c;padding:2px 10px 19px;z-index:1}#board .pm svg{flex:none;width:32px;height:32px}#board .pm small{font-size:14px;color:#3d4e52;white-space:nowrap}#board .pm small.late{color:#9c2a1c}
 #board .ok{background:#c3cecd;color:#46575b}#board .ok>span{text-decoration:line-through}
+#board .pm>span{-webkit-line-clamp:2}
 #board p{margin:0;padding:18px;text-align:center;font:500 17px/1.35 "Archivo Narrow",sans-serif;color:#eef2f1}
 .acts .go{flex:1 1 100%!important}.acts button:not(.go){flex:1}
 [data-tema=buro] #scene .wrap{padding-top:38px}
@@ -565,14 +566,22 @@ function board(){
  const W=el.clientWidth,st=(q.steps||[]).map((x,n)=>({x,n,ok:isOk(x,q)}));
  // En çok 8 not sığar; fazlası varsa önce yapılmamışlar gösterilir.
  let it=st,more=0;if(st.length>8){it=[...st.filter(z=>!z.ok),...st.filter(z=>z.ok)].slice(0,7).sort((a,b)=>a.n-b.n);more=st.length-7}
- const n=it.length+(more?1:0),G=44,cw=(W-24-G)/2,mw=Math.min(300,W-60),mx=(W-mw)/2,my=16,mh=62,y0=my+mh+26,px=W/2,py=my+mh-4;
- const pos=i=>({x:i%2?12+cw+G:12,y:y0+(i>>1)*58,ex:i%2?12+cw+G+5:12+cw-5}),H=n?y0+Math.ceil(n/2)*58+4:my+mh+16;
+ const n=it.length+(more?1:0),W3=W>520;
+ // Zihin haritası: görev merkezde, maddeler sol üstten saat yönünde çevresinde. c: sütun, r: satır
+ const S=[[],[[0,1]],[[-1,-1],[1,1]],[[-1,-1],[1,-1],[0,1]],[[-1,-1],[1,-1],[1,1],[-1,1]],[[-1,-1],[0,-1],[1,-1],[1,1],[-1,1]],[[-1,-1],[0,-1],[1,-1],[1,1],[0,1],[-1,1]],[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1]],[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]]][n];
+ const side=S.some(z=>!z[1]),up=S.some(z=>z[1]<0),dn=S.some(z=>z[1]>0),h=78,gap=30,mh=n?124:104,mw=W3?220:side?126:164,mx=(W-mw)/2,my=up?14+h+gap:18,H=my+mh+(dn?gap+h+14:16);
  el.style.height=H+14+'px';
- const [t,c]=left(q),rot=[-1.2,.9,.7,-1,1.1,-.6,-.8,1];
- const card=(i,cl,id,a,txt)=>{const p=pos(i);return`<button class="${cl}" id="${id}" ${a} style="left:${p.x}px;top:${p.y}px;width:${cw}px;height:46px;transform:rotate(${rot[i]}deg);transform-origin:${i%2?'left':'right'} center;padding-${i%2?'left':'right'}:16px"><span>${txt}</span></button>`};
- el.innerHTML=`<button class="pm" id="pin-m" data-go="${esc(q.id)}" aria-label="Sabit görevi aç: ${esc(q.title)}" style="left:${mx}px;top:${my}px;width:${mw}px;height:${mh}px">${mark(q)}<span>${esc(q.title)}<small class="${c}">${esc(t)}${st.length?', '+st.filter(z=>z.ok).length+'/'+st.length+' madde':''}</small></span></button>`
- +it.map((z,i)=>card(i,z.ok?'ok':'','pin-'+z.n,`data-n="${z.n}" aria-pressed="${z.ok}"`,esc(z.x.t))).join('')+(more?card(7,'','pin-more',`data-go="${esc(q.id)}"`,'+'+more+' madde daha'):'')
- +`<svg aria-hidden="true">${Array.from({length:n},(_,i)=>{const p=pos(i),y=p.y+23,z=it[i];return`<path d="M${px} ${py}Q${px+(p.ex-px)*.35} ${py+(y-py)*.72} ${p.ex} ${y}" fill="none" stroke="#c8321f" stroke-width="2" ${z?.ok?'opacity=".45"':''}/><circle cx="${p.ex}" cy="${y}" r="4.500" fill="#c8321f" stroke="#5e130b"/>`}).join('')}<circle cx="${px}" cy="${n?py:my+6}" r="6" fill="#c8321f" stroke="#5e130b"/></svg>`;
+ const [t,c]=left(q),rot=[-2.5,1,2.2,-1.5,-2,1.2,2.4,1.6];
+ const P=S.map(([a,b],i)=>{
+  const row=S.filter(z=>z[1]===b).length,three=row===3,w=!b?Math.min(170,(W-mw)/2-26):three?Math.min(180,(W-32)/3):row===1?Math.min(200,W-60):Math.min(230,(W-34)/2);
+  const x=a<0?10:a>0?W-10-w:(W-w)/2,y=!b?my+(mh-h)/2+(a<0?-4:4):b<0?12+(a?5:0):H-12-h-(a?5:0);
+  // Raptiye uçları: madde kartının merkeze bakan kenarı ve görev kartının aynı yöndeki kenarı
+  return{i,w,x,y,b,px:b?x+w/2-(three?0:a*w*.12):a<0?x+w-7:x+7,py:!b?y+h/2+6:b<0?y+h-6:y+8,qx:W/2+a*(mw/2-9),qy:!b?my+34:b<0?my+9:my+mh-7}});
+ const card=(p,cl,id,a,txt)=>`<button class="${cl}" id="${id}" ${a} style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${h}px;transform:rotate(${rot[p.i]}deg);transform-origin:${p.px-p.x}px ${p.py-p.y}px;padding:${p.b<0?'4px 7px 21px':p.b>0?'12px 7px 5px':p.px<W/2?'5px 15px 5px 6px':'5px 6px 5px 17px'}"><span>${txt}</span></button>`;
+ const tack=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M1 1 12-3" stroke="#0006" stroke-width="3" stroke-linecap="round"/><g transform="rotate(28)"><path d="M0 0V-8" stroke="#dfe5e6" stroke-width="1.800"/><ellipse cy="-8.500" rx="6" ry="2.600" fill="#7d1a0f"/><path d="M-3.200-9-2.400-16H2.400L3.200-9Z" fill="#b52a18"/><path d="M-1.500-9.500-1.200-15.500" stroke="#f0806f" stroke-width="1.300"/><ellipse cy="-16.500" rx="5.600" ry="2.600" fill="#d8402b" stroke="#7d1a0f" stroke-width=".8"/></g></g>`;
+ el.innerHTML=`<button class="pm" id="pin-m" data-go="${esc(q.id)}" aria-label="Sabit görevi aç: ${esc(q.title)}" style="left:${mx}px;top:${my}px;width:${mw}px;height:${mh}px">${mark(q)}<span>${esc(q.title)}</span><small class="${c}">${esc(t)}${st.length?', '+st.filter(z=>z.ok).length+'/'+st.length:''}</small></button>`
+ +P.map((p,i)=>it[i]?card(p,it[i].ok?'ok':'','pin-'+it[i].n,`data-n="${it[i].n}" aria-pressed="${it[i].ok}"`,esc(it[i].x.t)):card(p,'','pin-more',`data-go="${esc(q.id)}"`,'+'+more+' madde daha')).join('')
+ +`<svg aria-hidden="true">${P.map((p,i)=>`<g ${it[i]?.ok?'opacity=".5"':''}><path d="M${p.qx+1.5} ${p.qy+3}L${p.px+1.5} ${p.py+3}" stroke="#0005" stroke-width="2.500"/><path d="M${p.qx} ${p.qy}L${p.px} ${p.py}" stroke="#d1301c" stroke-width="2.200"/></g>`).join('')}${P.map(p=>tack(p.qx,p.qy)+tack(p.px,p.py)).join('')}${n?'':tack(W/2,my+10)}</svg>`;
  if(f?.startsWith('pin-')&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true})}
 async function pin(q){const on=pinned()?.id===q.id;
  for(const o of[...quests.values()])if(o.pin&&o.id!==q.id){const{pin:_,...x}=o;await put(o.id,x)}
