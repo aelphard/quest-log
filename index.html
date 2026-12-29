@@ -44,9 +44,9 @@ h1{font-size:38px}
 #office{display:block!important;position:absolute;left:50%;top:0;width:380px;height:186px;margin-left:-190px}
 #board{position:relative;width:min(620px,calc(100% - 36px));margin:16px auto 10px;border:7px solid #2a1f1a;background:radial-gradient(#5a4539 1px,transparent 1.500px) 0 0/9px 11px,radial-gradient(#806a5b 1px,transparent 1.500px) 4px 6px/13px 10px,#6b5546}
 #board>svg{z-index:2;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#board button{position:absolute;min-height:0;padding:0 8px;background:#eef2f1;color:#152024;border-radius:0;font:500 15px/1.15 "Archivo Narrow",sans-serif;text-align:center;display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 0 #0000004d}
+#board button{position:absolute;min-height:0;padding:0 8px;background:#eef2f1;color:#152024;border-radius:0;font:500 14px/1.15 "Archivo Narrow",sans-serif;text-align:center;display:flex;align-items:center;justify-content:center;box-shadow:2px 3px 0 #0000004d}
 #board button>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-#board .pm{flex-direction:column;justify-content:center;gap:1px;font-size:16px;line-height:1.1;border-top:5px solid #9c2a1c;padding:0 8px 3px;z-index:1}#board .pm svg{flex:none;width:28px;height:28px}#board .pm small{font-size:14px;color:#3d4e52;white-space:nowrap}#board .pm small.late{color:#9c2a1c}
+#board .pm{flex-direction:column;justify-content:center;gap:1px;font-size:15px;line-height:1.1;border-top:5px solid #9c2a1c;padding:0 8px 9px;z-index:1}#board .pm svg{flex:none;width:24px;height:24px}#board .pm small{font-size:13px;color:#3d4e52;white-space:nowrap}#board .pm small.late{color:#9c2a1c}
 #board .ok{background:#c3cecd;color:#46575b}#board .ok>span{text-decoration:line-through}
 #board .pm>span{-webkit-line-clamp:2}
 #board p{margin:0;padding:18px;text-align:center;font:500 17px/1.35 "Archivo Narrow",sans-serif;color:#eef2f1}
@@ -562,21 +562,22 @@ function render(){
 // Notları panoya rastgele ama her seferinde aynı biçimde dağıtır: notlar ve ipler birbirinin üstüne gelmez.
 let scKey='',scVal=null;const ctx=document.createElement('canvas').getContext('2d');
 function scatter(id,lab,W){
- const key=JSON.stringify([id,lab,W,document.fonts.check('500 15px "Archivo Narrow"')]);if(key===scKey)return scVal;
+ const key=JSON.stringify([id,lab,W,document.fonts.check('500 14px "Archivo Narrow"')]);if(key===scKey)return scVal;
  let a=[...id].reduce((x,ch)=>Math.imul(x^ch.charCodeAt(0),16777619)>>>0,2166136261);
  const rnd=()=>{a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
- ctx.font='500 15px "Archivo Narrow","Arial Narrow",sans-serif';
- const big=W>520,box=lab.map(t=>{const max=(big?150:lab.length>6?76:92)+rnd()*16,wd=t.split(/\s+/).map(x=>ctx.measureText(x).width),sp=4;let ln=1,cur=0,mx=0;
+ ctx.font='500 14px "Archivo Narrow","Arial Narrow",sans-serif';
+ const big=W>520,box=lab.map(t=>{const max=(big?150:lab.length>6?68:82)+rnd()*14,wd=t.split(/\s+/).map(x=>ctx.measureText(x).width),sp=4;let ln=1,cur=0,mx=0;
   for(const x of wd){if(cur&&cur+sp+x>max){ln++;cur=x}else cur+=(cur?sp:0)+x;mx=Math.max(mx,Math.min(cur,max))}
-  ln=Math.min(3,ln+wd.filter(x=>x>max).length);return{w:Math.round(Math.max(58,mx+22)),h:[0,38,46,62][ln]}});
+  ln=Math.min(3,ln+wd.filter(x=>x>max).length);return{w:Math.round(Math.max(48,mx+23)),h:[0,34,46,60][ln]}});
  const hit=(p,b,m)=>p.x<b.x+b.w+m&&b.x<p.x+p.w+m&&p.y<b.y+b.h+m&&b.y<p.y+p.h+m;
  const cross=(x1,y1,x2,y2,b,m)=>{for(let k=0;k<=24;k++){const x=x1+(x2-x1)*k/24,y=y1+(y2-y1)*k/24;if(x>b.x-m&&x<b.x+b.w+m&&y>b.y-m&&y<b.y+b.h+m)return true}return false};
- const edge=(b,x,y)=>{const cx=b.x+b.w/2,cy=b.y+b.h/2,dx=x-cx,dy=y-cy,k=Math.min(b.w/2/Math.abs(dx||1e-6),b.h/2/Math.abs(dy||1e-6));return[cx+dx*k,cy+dy*k]};
+ // Nokta kağıdın kenarından 6 px içeride durur
+ const edge=(b,x,y)=>{const cx=b.x+b.w/2,cy=b.y+b.h/2,dx=x-cx,dy=y-cy,k=Math.min((b.w/2-6)/Math.abs(dx||1e-6),(b.h/2-6)/Math.abs(dy||1e-6));return[cx+dx*k,cy+dy*k]};
  let out=null;
- for(let H=lab.length?lab.length<3?170:lab.length<6?210:236:118;!out;H+=10)for(let tr=0;tr<(lab.length>5?90:20)&&!out;tr++){
-  const mw=big?170:130,mh=88,M={w:mw,h:mh,x:(W-mw)/2+(lab.length?(rnd()-.5)*(W*.12):0),y:(H-mh)/2+(lab.length?(rnd()-.5)*Math.min(40,H-mh-30):0),r:+((rnd()-.5)*3).toFixed(1)},P=[];
+ for(let H=lab.length?lab.length<3?170:lab.length<6?204:230:116;!out;H+=10)for(let tr=0;tr<(lab.length>5?90:20)&&!out;tr++){
+  const mw=big?160:122,mh=88,M={w:mw,h:mh,x:(W-mw)/2+(lab.length?(rnd()-.5)*(W*.12):0),y:(H-mh)/2+(lab.length?(rnd()-.5)*Math.min(40,H-mh-30):0),r:+((rnd()-.5)*3).toFixed(1)},P=[];
   for(const b of box){let best=null,bs=-1,ok=0;
-   for(let k=0;k<120&&ok<(lab.length>5?3:7);k++){const p={...b,x:9+rnd()*(W-18-b.w),y:9+rnd()*(H-18-b.h)};if(hit(p,M,13)||P.some(o=>hit(p,o,6)))continue;
+   for(let k=0;k<120&&ok<(lab.length>5?3:7);k++){const p={...b,x:9+rnd()*(W-18-b.w),y:9+rnd()*(H-18-b.h)};if(hit(p,M,17)||P.some(o=>hit(p,o,12)))continue;
     const cx=p.x+p.w/2,cy=p.y+p.h/2;[p.ex,p.ey]=edge(p,M.x+mw/2,M.y+mh/2);[p.qx,p.qy]=edge(M,cx,cy);
     if(P.some(o=>cross(p.ex,p.ey,p.qx,p.qy,o,5)||cross(o.ex,o.ey,o.qx,o.qy,p,5)||Math.hypot(o.qx-p.qx,o.qy-p.qy)<13))continue;
     ok++;const sc=Math.min(150,...P.map(o=>Math.hypot(o.x+o.w/2-cx,o.y+o.h/2-cy)))+rnd()*70;if(sc>bs){bs=sc;best=p}}
@@ -596,7 +597,7 @@ function board(){
  const card=(p,cl,id,a,txt)=>`<button class="${cl}" id="${id}" ${a} style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;transform:rotate(${p.r}deg);transform-origin:${p.ex-p.x}px ${p.ey-p.y}px"><span>${txt}</span></button>`;
  el.innerHTML=`<button class="pm" id="pin-m" data-go="${esc(q.id)}" aria-label="Sabit görevi aç: ${esc(q.title)}" style="left:${M.x}px;top:${M.y}px;width:${M.w}px;height:${M.h}px;transform:rotate(${M.r}deg)">${mark(q)}<span>${esc(q.title)}</span><small class="${c}">${esc(t)}${st.length?', '+st.filter(z=>z.ok).length+'/'+st.length:''}</small></button>`
  +L.P.map((p,i)=>it[i]?card(p,it[i].ok?'ok':'','pin-'+it[i].n,`data-n="${it[i].n}" aria-pressed="${it[i].ok}"`,esc(it[i].x.t)):card(p,'','pin-more',`data-go="${esc(q.id)}"`,lab[i])).join('')
- +`<svg aria-hidden="true">${L.P.map((p,i)=>`<g ${it[i]?.ok?'opacity=".5"':''}><path d="M${p.qx} ${p.qy}L${p.ex} ${p.ey}" stroke="#d1301c" stroke-width="2"/><circle cx="${p.ex}" cy="${p.ey}" r="4.500" fill="#d1301c"/><circle cx="${p.qx}" cy="${p.qy}" r="4.500" fill="#d1301c"/></g>`).join('')}${L.P.length?'':`<circle cx="${M.x+M.w/2}" cy="${M.y+3}" r="4.500" fill="#d1301c"/>`}</svg>`;
+ +`<svg aria-hidden="true">${L.P.map((p,i)=>`<g ${it[i]?.ok?'opacity=".5"':''}><path d="M${p.qx} ${p.qy}L${p.ex} ${p.ey}" stroke="#d1301c" stroke-width="2"/><circle cx="${p.ex}" cy="${p.ey}" r="3" fill="#d1301c"/><circle cx="${p.qx}" cy="${p.qy}" r="3" fill="#d1301c"/></g>`).join('')}${L.P.length?'':`<circle cx="${M.x+M.w/2}" cy="${M.y+11}" r="3" fill="#d1301c"/>`}</svg>`;
  if(f?.startsWith('pin-')&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true})}
 async function pin(q){const on=pinned()?.id===q.id;
  for(const o of[...quests.values()])if(o.pin&&o.id!==q.id){const{pin:_,...x}=o;await put(o.id,x)}
