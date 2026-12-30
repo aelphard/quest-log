@@ -190,7 +190,7 @@ h2 span{order:2}
 </div>
 <div id="s-on" hidden>
 <div class="btns"><button id="s-push" class="go">Bildirimleri aç</button><button id="s-test">Deneme bildirimi</button><button id="s-now">Şimdi yedekle</button></div>
-<div class="btns" id="s-conf" hidden><button id="s-load">Drive'daki yedeği yükle</button><button id="s-force">Bu cihazdakini yedekle</button></div>
+
 <p style="margin-top:16px">Kurtarma kodu, yeni telefonda yedeğini açan tek anahtardır. Notlar veya parola uygulamanda sakla, kimseyle paylaşma. Kaybolursa Drive'daki yedek açılamaz.</p>
 <div class="btns"><button id="s-code">Kurtarma kodunu kopyala</button><button id="s-cut" class="del">Bağlantıyı kaldır</button></div>
 </div>
@@ -726,8 +726,17 @@ render();
 // Kayıtlar yalnızca bu cihazda (localStorage) durur.
 const KEY='quest-log-v1';
 const read=()=>JSON.parse(localStorage.getItem(KEY)||'{}');
-const emit=()=>{const m=read();quests.clear();dnotes.clear();for(const k in m)k.startsWith('day-')?dnotes.set(k.slice(4),m[k]):quests.set(k,{...m[k],id:k});render()};
-db={doc:p=>{const k=p.split('/')[1],w=async f=>{const m=read();f(m);localStorage.setItem(KEY,JSON.stringify(m));changed()};return{set:d=>w(m=>m[k]=d),delete:()=>w(m=>delete m[k])}}};
+const emit=()=>{const m=read();quests.clear();dnotes.clear();for(const k in m)if(k[0]!=='_')k.startsWith('day-')?dnotes.set(k.slice(4),m[k]):quests.set(k,{...m[k],id:k});render()};
+// Her kayıt değiştiği anı (u), silinenler de silindiği anı (_del) taşır. Telefondaki kayıt esastır;
+// yalnızca telefondan yapılmış daha yeni bir değişiklik kaybolmuşsa kopyalardan geri alınır.
+const store=m=>{localStorage.setItem(KEY,JSON.stringify(m));mirror(m)};
+const mirror=m=>kvSet('data',m).catch(()=>{});
+function heal(o){const m=read(),del=m._del||(m._del={}),od=o?._del||{};let n=0;
+ for(const k in o||{}){if(k[0]==='_'||!o[k])continue;const u=o[k].u||0;if(u&&u>(m[k]?m[k].u||0:del[k]||0)){m[k]=o[k];n++}}
+ for(const k in od){if(m[k]&&od[k]>(m[k].u||0)){delete m[k];n++}if(!m[k]&&od[k]>(del[k]||0))del[k]=od[k]}
+ if(n){store(m);emit()}return n}
+db={doc:p=>{const k=p.split('/')[1],w=async f=>{const m=read(),now=Date.now();m._del=m._del||{};f(m,now);for(const x in m._del)if(now-m._del[x]>180*DAY)delete m._del[x];store(m);changed()};
+ return{set:d=>w((m,now)=>{m[k]={...d,u:now};delete m._del[k]}),delete:()=>w((m,now)=>{delete m[k];m._del[k]=now})}}};
 try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t');state='ok';emit();$('new').disabled=false;addEventListener('storage',e=>e.key===KEY&&emit())}catch{state='err';render()}
 navigator.storage?.persist?.().catch(()=>{});
 
@@ -743,7 +752,7 @@ function plan(){
 const kvGet=k=>new Promise((ok,no)=>{const o=indexedDB.open('quest-log',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>no(o.error);
  o.onsuccess=()=>{const q=o.result.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>{o.result.close();ok(q.result)};q.onerror=()=>{o.result.close();no(q.error)}}});
 const kvSet=(k,v)=>new Promise((ok,no)=>{const o=indexedDB.open('quest-log',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>no(o.error);
- o.onsuccess=()=>{const t=o.result.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>{o.result.close();ok()};t.onerror=()=>{o.result.close();no(t.error)}}});
+ o.onsuccess=()=>{const t=o.result.transaction('kv','readwrite',{durability:'strict'});t.objectStore('kv').put(v,k);t.oncomplete=()=>{o.result.close();ok()};t.onerror=()=>{o.result.close();no(t.error)}}});
 
 // Geçmiş saatler ancak önceden planlanmışsa kalır; yeni eklenen görev eski bir saat için dürtmesin.
 async function savePlan(){try{const now=Date.now(),old=new Set((await kvGet('plan')||[]).filter(x=>x.t<=now+6e4).map(x=>x.id+x.t));await kvSet('plan',plan().filter(x=>x.t>now||old.has(x.id+x.t)))}catch{}}
@@ -760,20 +769,24 @@ async function unseal(t,k){const o=JSON.parse(t);return JSON.parse(td.decode(awa
 async function call(op,x={},c=sc){
  const a=new AbortController(),t=setTimeout(()=>a.abort(),45000);
  try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({k:c.secret,op,...x}),credentials:'omit',signal:a.signal});return JSON.parse(await r.text())}finally{clearTimeout(t)}}
-const ERR={anahtar:'Gizli anahtar yanlış. Apps Script günlüğündeki anahtarı yeniden kopyala.',conflict:'Drive\'daki yedek başka bir cihazdan güncellenmiş. Hangisinin kalacağını seç.'};
+const ERR={anahtar:'Gizli anahtar yanlış. Apps Script günlüğündeki anahtarı yeniden kopyala.'};
 const why=r=>ERR[r.err]||'Apps Script hata verdi: '+(r.msg||r.err);
 const msg=t=>{$('s-msg').textContent=t||''};
 function status(){
- $('s-off').hidden=!!sc;$('s-on').hidden=!sc;$('s-conf').hidden=!sc?.conflict;
+ $('s-off').hidden=!!sc;$('s-on').hidden=!sc;
  if(sc)$('s-push').textContent=sc.sub?'Bildirimler açık':'Bildirimleri aç';
- $('stat').textContent=!sc?'Görevler yalnızca bu cihazda duruyor.':busy?'Yedekleniyor…':sc.conflict?ERR.conflict:sc.dirty?(navigator.onLine?note||'Yedeklenmeyi bekleyen değişiklik var.':'İnternet yok. Değişiklikler telefonda, bağlantı gelince yedeklenecek.'):sc.last?'Drive\'a yedeklendi: '+say(new Date(sc.last)):''}
-async function backup(force){
- if(!sc||busy||(sc.conflict&&!force))return;clearTimeout(timer);busy=true;note='';status();const v=ver;
- try{const r=await call('save',{base:sc.rev||0,force:!!force,data:await seal(read(),sc.key),times:[...new Set(plan().filter(x=>x.t>Date.now()).map(x=>Math.round(x.t/1000)))]});
-  if(r.ok){Object.assign(sc,{rev:r.rev,last:Date.now(),dirty:v!==ver,conflict:false})}
-  else if(r.err==='conflict')sc.conflict=true;else note=why(r)}
+ $('stat').textContent=!sc?'Görevler yalnızca bu cihazda duruyor.':busy?'Yedekleniyor…':sc.dirty?(navigator.onLine?note||'Yedeklenmeyi bekleyen değişiklik var.':'İnternet yok. Değişiklikler telefonda, bağlantı gelince yedeklenecek.'):sc.last?'Drive\'a yedeklendi: '+say(new Date(sc.last)):''}
+async function backup(){
+ if(!sc||busy)return;clearTimeout(timer);busy=true;note='';status();const v=ver;
+ try{const save=async force=>call('save',{base:sc.rev||0,force,data:await seal(read(),sc.key),times:[...new Set(plan().filter(x=>x.t>Date.now()).map(x=>Math.round(x.t/1000)))]});
+  let r=await save(false);
+  // Sıra numarası tutmuyorsa genellikle telefon önceki kaydın cevabını duyamadan uyumuştur. Sormadan telefondakini yaz;
+  // önce telefondan kaybolmuş daha yeni bir değişiklik var mı diye Drive kopyasına bak.
+  if(!r.ok&&r.err==='conflict'){const c=await call('load');if(!c.ok)r=c;else{let o=null;if(c.data)try{o=await unseal(c.data,sc.key)}catch{}
+   const n=o?heal(o):0;if(n)toast('Kaybolan '+n+' değişiklik yedekten geri getirildi.');sc.rev=c.rev;r=await save(true)}}
+  if(r.ok)Object.assign(sc,{rev:r.rev,last:Date.now(),dirty:v!==ver});else note=why(r)}
  catch{note='Drive\'a ulaşılamadı. Yeniden denenecek.'}
- busy=false;keep();status();if(sc.dirty&&!sc.conflict)timer=setTimeout(wake,v!==ver?2000:60000)}
+ busy=false;keep();status();if(sc.dirty)timer=setTimeout(wake,v!==ver?2000:60000)}
 function changed(){ver++;savePlan();if(!sc)return;sc.dirty=true;keep();status();clearTimeout(timer);timer=setTimeout(wake,3000)}
 function wake(){if(sc&&navigator.onLine&&(sc.dirty||Date.now()-(sc.last||0)>DAY))backup();else status()}
 addEventListener('online',wake);addEventListener('offline',status);
@@ -790,7 +803,7 @@ $('s-form').onsubmit=async e=>{e.preventDefault();
   if(!c.secret)return msg('Gizli anahtarı da yapıştır.');
   const r=await call(back?'load':'ping',{},c);if(!r.ok)return msg(why(r));
   if(!back&&r.rev)return msg('Bu adreste zaten bir yedek var. Onu açmak için kurtarma kodunu kullan.');
-  if(back&&r.data){const m={...read(),...await unseal(r.data,c.key)};localStorage.setItem(KEY,JSON.stringify(m));emit()}
+  if(back&&r.data){const m={...read(),...await unseal(r.data,c.key)};store(m);emit()}
   sc={...c,rev:r.rev,pub:r.pub,dev:crypto.randomUUID(),dirty:true};keep();$('s-form').reset();changed();
   msg(back?'Yedek yüklendi ve bağlantı kuruldu.':'Bağlandı. Şimdi kurtarma kodunu kopyalayıp sakla, sonra bildirimleri aç.');backup()}
  catch(x){msg(x.name==='OperationError'?'Yedek bu kodla açılamadı.':'Bağlanılamadı. Adresi, internetini ve dağıtımda erişimin Herkes olduğunu kontrol et.')}
@@ -809,9 +822,6 @@ $('s-test').onclick=async()=>{if(!sc.sub)return msg('Önce bildirimleri aç.');m
   if(!good){await kvSet('test',0);if(!r.sent.length||r.sent.some(x=>x===404||x===410)){sc.sub='';keep();status()}}}
  catch{msg('Gönderilemedi. İnternetini kontrol et.')}};
 $('s-now').onclick=async()=>{sc.dirty=true;msg('');await backup();msg(sc.dirty?note||'':'Yedeklendi.')};
-$('s-force').onclick=()=>backup(true);
-$('s-load').onclick=async()=>{try{const r=await call('load');if(!r.ok)return msg(why(r));
- localStorage.setItem(KEY,JSON.stringify(await unseal(r.data,sc.key)));Object.assign(sc,{rev:r.rev,conflict:false});keep();emit();changed();msg('Drive\'daki yedek yüklendi.')}catch{msg('Yedek yüklenemedi.')}};
 $('s-code').onclick=()=>copy('QL1.'+b64(te.encode(JSON.stringify({u:sc.url,s:sc.secret,k:sc.key}))),'Kurtarma kodu kopyalandı. Güvenli bir yere yapıştır.');
 let cut=0;$('s-cut').onclick=()=>{if(Date.now()-cut>6000){cut=Date.now();return msg('Kurtarma kodunu sakladıysan bağlantıyı kaldırmak için yeniden dokun. Görevlerin telefonda kalır.')}
  clearTimeout(timer);sc=null;localStorage.removeItem(SK);navigator.serviceWorker?.ready.then(r=>r.pushManager?.getSubscription()).then(s=>s?.unsubscribe()).catch(()=>{});msg('Bağlantı kaldırıldı.');status()};
@@ -822,7 +832,9 @@ if('serviceWorker'in navigator){
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!$('dlg').open&&!$('dday').open&&!$('dicon').open&&!$('s-url').value)location.reload()});
  navigator.serviceWorker.addEventListener('message',e=>goTo(e.data?.open))}
 const qp=new URLSearchParams(location.search).get('q');if(qp){history.replaceState(null,'',location.pathname);goTo(qp)}
-if(state==='ok'){savePlan();status();wake();
+if(state==='ok'){savePlan();status();
+ // Telefon kapanırken son yazma kaybolduysa ikinci kopyadan tamamla, sonra yedekle.
+ Promise.race([kvGet('data').then(o=>{const n=heal(o);if(n)changed();else mirror(read())}),new Promise(z=>setTimeout(z,3000))]).catch(()=>{}).then(wake);
  if(sc?.sub&&window.Notification?.permission==='granted')subscribe().catch(()=>{})}
 }
 </script>
