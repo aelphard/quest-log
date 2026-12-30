@@ -174,7 +174,7 @@ h2 span{order:2}
 <p id="stat" role="status"></p>
 <details id="sync"><summary>Otomatik yedek ve bildirimler</summary>
 <div id="s-off">
-<p>Görevlerin şifrelenip kendi Google Drive'ına yedeklenir, zamanı gelince telefonuna bildirim düşer. Kurulum bir kez yapılır.</p>
+<p>Görevlerin kendi Google Drive'ına yedeklenir, zamanı gelince telefonuna bildirim düşer. Kurulum bir kez yapılır.</p>
 <ol>
 <li>Aşağıdaki düğmeyle kodu kopyala.<br><button id="gs-copy">Kodu kopyala</button></li>
 <li>Safari'de <b>script.google.com</b> adresini aç, Google hesabınla gir ve <b>Yeni proje</b> de. Ekran kullanışsızsa masaüstü sitesini iste.</li>
@@ -191,7 +191,7 @@ h2 span{order:2}
 <div id="s-on" hidden>
 <div class="btns"><button id="s-push" class="go">Bildirimleri aç</button><button id="s-test">Deneme bildirimi</button><button id="s-now">Şimdi yedekle</button></div>
 
-<p style="margin-top:16px">Kurtarma kodu, yeni telefonda yedeğini açan tek anahtardır. Notlar veya parola uygulamanda sakla, kimseyle paylaşma. Kaybolursa Drive'daki yedek açılamaz.</p>
+<p style="margin-top:16px">Yedek Drive'da şifresiz durur: Google hesabına veya bağladığın uygulamalara erişen okuyabilir. Kurtarma kodu yeni telefonda yedeğini tek adımda geri yükler. Güvenli bir yerde sakla, kimseyle paylaşma.</p>
 <div class="btns"><button id="s-code">Kurtarma kodunu kopyala</button><button id="s-cut" class="del">Bağlantıyı kaldır</button></div>
 </div>
 <p id="s-msg" role="status" style="margin-top:12px;color:var(--ink)"></p>
@@ -257,8 +257,8 @@ form textarea{height:84px;padding-block:10px;resize:vertical}
 <div id="toast" role="status" hidden><span></span><button>Geri al</button></div>
 
 <script type="text/plain" id="gs">
-// Quest log yardımcısı: şifreli yedeği Drive'a yazar, zamanı gelince telefona bildirim gönderir.
-// Görev adları buraya hiç gelmez; yalnızca şifreli yedek ve bildirim saatleri gelir.
+// QuestLog yardımcısı: yedeği Drive'a yazar, zamanı gelince telefona bildirim gönderir.
+// Yedek bu hesabın Drive'ında okunabilir durur.
 
 const DOSYA = 'quest-log-yedek.json';
 
@@ -764,8 +764,10 @@ const keep=()=>localStorage.setItem(SK,JSON.stringify(sc));
 const b64=u=>{let t='';for(const x of new Uint8Array(u))t+=String.fromCharCode(x);return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const un=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const aes=k=>crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['encrypt','decrypt']);
-async function seal(o,k){const iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({v:1,iv:b64(iv),d:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(k),te.encode(JSON.stringify(o))))})}
-async function unseal(t,k){const o=JSON.parse(t);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},await aes(k),un(o.d))))}
+// Yedek, kullanıcının isteğiyle Drive'a okunabilir yazılır; eski şifreli yedekler de açılabilir.
+const GUIDE='QuestLog yedeği. kayitlar: görevler ve günler. Görev: title ad; kind main ana, side yan; due son tarih; time saat; done bitti; doneAt bitiş (UTC); note açıklama; steps checklist (t metin, ok işaretli, r tekrar d/w/m, at son işaretleme ms; tekrarlı madde yeni gün, pazartesi veya ayın 1i yeniden açılır); rep görev tekrarı d/w/m; freq, every, wdays (1 pazartesi), rtime düzenli hatırlatma; log tekrarlı görevin bittiği anlar; pin panoda; u son değişiklik ms. day-YYYY-MM-DD: günün adı title, açıklaması note. _del silinenler. Saatler Europe/Istanbul, UTC yazanlar hariç. Bu dosya kopyadır; değişiklikler uygulamadan yapılır.';
+const pack=o=>JSON.stringify({app:'quest-log',v:2,aciklama:GUIDE,yedek_zamani:new Date().toISOString(),kayitlar:o},null,1);
+async function unseal(t,k){const o=JSON.parse(t);if(o.v===2){if(!o.kayitlar||typeof o.kayitlar!=='object')throw Error('biçim');return o.kayitlar}return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},await aes(k),un(o.d))))}
 async function call(op,x={},c=sc){
  const a=new AbortController(),t=setTimeout(()=>a.abort(),45000);
  try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({k:c.secret,op,...x}),credentials:'omit',signal:a.signal});return JSON.parse(await r.text())}finally{clearTimeout(t)}}
@@ -778,13 +780,13 @@ function status(){
  $('stat').textContent=!sc?'Görevler yalnızca bu cihazda duruyor.':busy?'Yedekleniyor…':sc.dirty?(navigator.onLine?note||'Yedeklenmeyi bekleyen değişiklik var.':'İnternet yok. Değişiklikler telefonda, bağlantı gelince yedeklenecek.'):sc.last?'Drive\'a yedeklendi: '+say(new Date(sc.last)):''}
 async function backup(){
  if(!sc||busy)return;clearTimeout(timer);busy=true;note='';status();const v=ver;
- try{const save=async force=>call('save',{base:sc.rev||0,force,data:await seal(read(),sc.key),times:[...new Set(plan().filter(x=>x.t>Date.now()).map(x=>Math.round(x.t/1000)))]});
+ try{const save=async force=>call('save',{base:sc.rev||0,force,data:pack(read()),times:[...new Set(plan().filter(x=>x.t>Date.now()).map(x=>Math.round(x.t/1000)))]});
   let r=await save(false);
   // Sıra numarası tutmuyorsa genellikle telefon önceki kaydın cevabını duyamadan uyumuştur. Sormadan telefondakini yaz;
   // önce telefondan kaybolmuş daha yeni bir değişiklik var mı diye Drive kopyasına bak.
   if(!r.ok&&r.err==='conflict'){const c=await call('load');if(!c.ok)r=c;else{let o=null;if(c.data)try{o=await unseal(c.data,sc.key)}catch{}
    const n=o?heal(o):0;if(n)toast('Kaybolan '+n+' değişiklik yedekten geri getirildi.');sc.rev=c.rev;r=await save(true)}}
-  if(r.ok)Object.assign(sc,{rev:r.rev,last:Date.now(),dirty:v!==ver});else note=why(r)}
+  if(r.ok)Object.assign(sc,{rev:r.rev,last:Date.now(),fmt:2,dirty:v!==ver});else note=why(r)}
  catch{note='Drive\'a ulaşılamadı. Yeniden denenecek.'}
  busy=false;keep();status();if(sc.dirty)timer=setTimeout(wake,v!==ver?2000:60000)}
 function changed(){ver++;savePlan();if(!sc)return;sc.dirty=true;keep();status();clearTimeout(timer);timer=setTimeout(wake,3000)}
@@ -834,7 +836,7 @@ if('serviceWorker'in navigator){
 const qp=new URLSearchParams(location.search).get('q');if(qp){history.replaceState(null,'',location.pathname);goTo(qp)}
 if(state==='ok'){savePlan();status();
  // Telefon kapanırken son yazma kaybolduysa ikinci kopyadan tamamla, sonra yedekle.
- Promise.race([kvGet('data').then(o=>{const n=heal(o);if(n)changed();else mirror(read())}),new Promise(z=>setTimeout(z,3000))]).catch(()=>{}).then(wake);
+ Promise.race([kvGet('data').then(o=>{const n=heal(o);if(n)changed();else mirror(read());if(sc&&sc.fmt!==2)sc.dirty=true}),new Promise(z=>setTimeout(z,3000))]).catch(()=>{}).then(wake);
  if(sc?.sub&&window.Notification?.permission==='granted')subscribe().catch(()=>{})}
 }
 </script>
