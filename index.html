@@ -257,8 +257,8 @@ form textarea{height:84px;padding-block:10px;resize:vertical}
 <div id="toast" role="status" hidden><span></span><button>Geri al</button></div>
 
 <script type="text/plain" id="gs">
-// QuestLog yardımcısı: yedeği Drive'a yazar, zamanı gelince telefona bildirim gönderir.
-// Yedek bu hesabın Drive'ında okunabilir durur.
+// QuestLog yardımcısı: yedeği Drive'a yazar, zamanı gelince telefona bildirim gönderir,
+// Gelen klasörüne bırakılan komut dosyalarını uygulamaya iletir.
 
 const DOSYA = 'quest-log-yedek.json';
 
@@ -316,6 +316,20 @@ function islem_(b) {
       p.setProperties({ cihazlar: JSON.stringify(s), site: String(b.site) });
       return { ok: true };
     }
+    // Gelen kutusu: komutları uygulama okur ve uygular, sonra dosyayı çöpe attırır.
+    if (b.op === 'gelen') {
+      const l = [], it = gelen_().getFiles();
+      while (it.hasNext() && l.length < 20) {
+        const f = it.next();
+        if (f.getSize() <= 50000) l.push({ id: f.getId(), t: f.getDateCreated().getTime(), metin: f.getBlob().getDataAsString() });
+      }
+      return { ok: true, dosyalar: l.sort((x, y) => x.t - y.t) };
+    }
+    if (b.op === 'gelen-bitti') {
+      const ids = (Array.isArray(b.ids) ? b.ids : []).map(String), it = gelen_().getFiles();
+      while (it.hasNext()) { const f = it.next(); if (ids.indexOf(f.getId()) >= 0) f.setTrashed(true); }
+      return { ok: true };
+    }
     if (b.op === 'test') return { ok: true, sent: gonder_() };
     return { ok: false, err: 'op' };
   } finally { kilit.releaseLock(); }
@@ -356,6 +370,14 @@ function dosya_(ad) {
   const f = DriveApp.createFile(ad, '', 'application/json');
   p.setProperty('dosya:' + ad, f.getId());
   return f;
+}
+
+function gelen_() {
+  const p = PropertiesService.getScriptProperties(), id = p.getProperty('gelen');
+  if (id) try { const k = DriveApp.getFolderById(id); if (!k.isTrashed()) return k; } catch (h) {}
+  const k = DriveApp.createFolder('QuestLog Gelen');
+  p.setProperty('gelen', k.getId());
+  return k;
 }
 
 // Bildirim sunucusuna kimlik kanıtı (VAPID, ES256)
@@ -731,10 +753,18 @@ const emit=()=>{const m=read();quests.clear();dnotes.clear();for(const k in m)if
 // yalnızca telefondan yapılmış daha yeni bir değişiklik kaybolmuşsa kopyalardan geri alınır.
 const store=m=>{localStorage.setItem(KEY,JSON.stringify(m));mirror(m)};
 const mirror=m=>kvSet('data',m).catch(()=>{});
+// Kaydın son dokunulduğu an; eski kayıtlarda bitiş, madde ve sabitleme zamanlarından bulunur.
+const born=q=>Math.max(q.u||0,+new Date(q.doneAt||q.created||0)||0,q.pin||0,...(Array.isArray(q.steps)?q.steps:[]).map(x=>x.at||0));
+// İki kopyayı birleştirir: her kayıtta en son değişen kazanır, bir tarafta eksik olan eklenir, silinen geri gelmez.
 function heal(o){const m=read(),del=m._del||(m._del={}),od=o?._del||{};let n=0;
- for(const k in o||{}){if(k[0]==='_'||!o[k])continue;const u=o[k].u||0;if(u&&u>(m[k]?m[k].u||0:del[k]||0)){m[k]=o[k];n++}}
- for(const k in od){if(m[k]&&od[k]>(m[k].u||0)){delete m[k];n++}if(!m[k]&&od[k]>(del[k]||0))del[k]=od[k]}
+ for(const k in o||{}){const x=o[k];if(k[0]==='_'||!x)continue;const t=born(x);
+  if(!m[k]){if(!del[k]||t>del[k]){m[k]=x;n++}}
+  else{const l=born(m[k]);if(t>l||t===l&&JSON.stringify(x)>JSON.stringify(m[k])){m[k]=x;n++}}}
+ for(const k in od){if(m[k]&&od[k]>=born(m[k])){delete m[k];n++}if(!m[k]&&od[k]>(del[k]||0))del[k]=od[k]}
+ for(const k in m)if(k[0]!=='_')delete del[k];
+ if(o?._cmd)m._cmd={...o._cmd,...m._cmd};
  if(n){store(m);emit()}return n}
+const alike=(a,b)=>{const f=m=>JSON.stringify(Object.keys(m).filter(k=>k[0]!=='_').sort().map(k=>[k,m[k]]));return f(a)===f(b)};
 db={doc:p=>{const k=p.split('/')[1],w=async f=>{const m=read(),now=Date.now();m._del=m._del||{};f(m,now);for(const x in m._del)if(now-m._del[x]>180*DAY)delete m._del[x];store(m);changed()};
  return{set:d=>w((m,now)=>{m[k]={...d,u:now};delete m._del[k]}),delete:()=>w((m,now)=>{delete m[k];m._del[k]=now})}}};
 try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t');state='ok';emit();$('new').disabled=false;addEventListener('storage',e=>e.key===KEY&&emit())}catch{state='err';render()}
@@ -765,8 +795,9 @@ const b64=u=>{let t='';for(const x of new Uint8Array(u))t+=String.fromCharCode(x
 const un=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const aes=k=>crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['encrypt','decrypt']);
 // Yedek, kullanıcının isteğiyle Drive'a okunabilir yazılır; eski şifreli yedekler de açılabilir.
-const GUIDE='QuestLog yedeği. kayitlar: görevler ve günler. Görev: title ad; kind main ana, side yan; due son tarih; time saat; done bitti; doneAt bitiş (UTC); note açıklama; steps checklist (t metin, ok işaretli, r tekrar d/w/m, at son işaretleme ms; tekrarlı madde yeni gün, pazartesi veya ayın 1i yeniden açılır); rep görev tekrarı d/w/m; freq, every, wdays (1 pazartesi), rtime düzenli hatırlatma; log tekrarlı görevin bittiği anlar; pin panoda; u son değişiklik ms. day-YYYY-MM-DD: günün adı title, açıklaması note. _del silinenler. Saatler Europe/Istanbul, UTC yazanlar hariç. Bu dosya kopyadır; değişiklikler uygulamadan yapılır.';
-const pack=o=>JSON.stringify({app:'quest-log',v:2,aciklama:GUIDE,yedek_zamani:new Date().toISOString(),kayitlar:o},null,1);
+const GUIDE='QuestLog yedeği. kayitlar: görevler ve günler. Görev: title ad; kind main ana, side yan; due son tarih; time saat; done bitti; doneAt bitiş (UTC); note açıklama; steps checklist (t metin, ok işaretli, r tekrar d/w/m, at son işaretleme ms; tekrarlı madde yeni gün, pazartesi veya ayın 1i yeniden açılır); rep görev tekrarı d/w/m; freq, every, wdays (1 pazartesi), rtime düzenli hatırlatma; log tekrarlı görevin bittiği anlar; pin panoda; u son değişiklik ms. day-YYYY-MM-DD: günün adı title, açıklaması note. _del silinenler. Saatler Europe/Istanbul, UTC yazanlar hariç. Bu dosya kopyadır, doğrudan değiştirilmez. Değişiklik için komut_rehberi alanına bak.';
+const HOWTO='Drive\'daki "QuestLog Gelen" klasörüne text/plain bir dosya bırakılır (Google biçimine çevrilmeden, ad: komut-TARİH-SAAT.txt). İçerik JSON: {"komutlar":[...]}. QuestLog açılınca uygular ve dosyayı çöpe atar. Komutlar: {"op":"ekle","title":"...","kind":"main|side","due":"YYYY-MM-DD","time":"HH:MM","note":"...","steps":["..."],"warn":0|1|3|7|-1,"rtime":"HH:MM","rep":"d|w|m","freq":"d|w|m","every":2,"wdays":[1,3]} yalnız title zorunlu; {"op":"degistir","hedef":ID,...değişecek alanlar}; {"op":"bitir","hedef":ID}; {"op":"yeniden-ac","hedef":ID}; {"op":"sil","hedef":ID}; {"op":"sabitle","hedef":ID}; {"op":"madde-ekle","hedef":ID,"maddeler":["..."]}; {"op":"madde-isaretle","hedef":ID,"madde":"metin","ok":true}; {"op":"madde-sil","hedef":ID,"madde":"metin"}; {"op":"gun","tarih":"YYYY-MM-DD","title":"...","note":"..."}. hedef: kayitlar içindeki anahtar (ID) ya da görevin tam adı.';
+const pack=o=>JSON.stringify({app:'quest-log',v:2,aciklama:GUIDE,komut_rehberi:HOWTO,yedek_zamani:new Date().toISOString(),kayitlar:o},null,1);
 async function unseal(t,k){const o=JSON.parse(t);if(o.v===2){if(!o.kayitlar||typeof o.kayitlar!=='object')throw Error('biçim');return o.kayitlar}return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},await aes(k),un(o.d))))}
 async function call(op,x={},c=sc){
  const a=new AbortController(),t=setTimeout(()=>a.abort(),45000);
@@ -785,12 +816,63 @@ async function backup(){
   // Sıra numarası tutmuyorsa genellikle telefon önceki kaydın cevabını duyamadan uyumuştur. Sormadan telefondakini yaz;
   // önce telefondan kaybolmuş daha yeni bir değişiklik var mı diye Drive kopyasına bak.
   if(!r.ok&&r.err==='conflict'){const c=await call('load');if(!c.ok)r=c;else{let o=null;if(c.data)try{o=await unseal(c.data,sc.key)}catch{}
-   const n=o?heal(o):0;if(n)toast('Kaybolan '+n+' değişiklik yedekten geri getirildi.');sc.rev=c.rev;r=await save(true)}}
+   const n=o?heal(o):0;if(n)toast('Yedekten '+n+' değişiklik alındı.');sc.rev=c.rev;r=await save(true)}}
   if(r.ok)Object.assign(sc,{rev:r.rev,last:Date.now(),fmt:2,dirty:v!==ver});else note=why(r)}
  catch{note='Drive\'a ulaşılamadı. Yeniden denenecek.'}
  busy=false;keep();status();if(sc.dirty)timer=setTimeout(wake,v!==ver?2000:60000)}
 function changed(){ver++;savePlan();if(!sc)return;sc.dirty=true;keep();status();clearTimeout(timer);timer=setTimeout(wake,3000)}
-function wake(){if(sc&&navigator.onLine&&(sc.dirty||Date.now()-(sc.last||0)>DAY))backup();else status()}
+// ---- Gelen kutusu: Drive'daki komut dosyalarını uygular ----
+const okDay=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&iso(day(v))===v,okTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+function fields(c){const o={},S=(k,n)=>{if(typeof c[k]==='string')o[k]=c[k].trim().slice(0,n)};
+ S('title',160);S('note',4000);if(c.title!==undefined&&!o.title)throw Error('ad boş');
+ const pick=(k,ok)=>{if(c[k]===undefined)return;if(!ok(c[k]))throw Error(k+' geçersiz');o[k]=c[k]};
+ pick('kind',v=>v==='main'||v==='side');pick('due',v=>v===''||okDay(v));pick('time',v=>v===''||okTime(v));pick('rtime',okTime);
+ pick('warn',v=>[-1,0,1,3,7].includes(v));pick('rep',v=>['','d','w','m'].includes(v));pick('freq',v=>['','d','w','m'].includes(v));
+ pick('every',v=>Number.isInteger(v)&&v>=1&&v<=365);pick('wdays',v=>Array.isArray(v)&&v.every(x=>Number.isInteger(x)&&x>=1&&x<=7));pick('icon',v=>v===''||IMAP.has(v));
+ if(o.freq==='w'&&!o.wdays?.length)throw Error('wdays gerekli');return o}
+const item=t=>({t:String(typeof t==='string'?t:t?.t??'').trim().slice(0,200),ok:false,...(['d','w','m'].includes(t?.r)?{r:t.r}:{})});
+function command(c,id){
+ const find=()=>{const h=String(c.hedef||''),q=quests.get(h);if(q)return q;const m=[...quests.values()].filter(q=>low(q.title.trim())===low(h.trim())),a=m.filter(q=>!q.done),l=a.length?a:m;if(l.length!==1)throw Error('görev bulunamadı');return l[0]};
+ const whole=q=>{if(!q.due){q.time='';q.rep='';q.anchor=null}else if(!q.anchor||c.due!==undefined)q.anchor=day(q.due).getDate();return q};
+ const step=q=>{const n=low(String(c.madde||'').trim()),i=(q.steps||[]).findIndex(x=>low(x.t.trim())===n);if(!n||i<0)throw Error('madde bulunamadı');return i};
+ const today=iso(new Date());let q;
+ switch(c.op){
+ case'ekle':{const o=fields(c);if(!o.title)throw Error('ad yok');if(quests.has(id))return[];
+  return[id,whole({kind:'side',rep:'',due:'',time:'',warn:1,rtime:'09:00',freq:'',every:1,wdays:[],note:'',done:false,times:0,created:new Date().toISOString(),since:today,anchor:null,...o,steps:(Array.isArray(c.steps)?c.steps:[]).map(item).filter(x=>x.t).slice(0,100)})]}
+ case'degistir':q=find();{const o=fields(c);return[q.id,whole({...q,...o,...(o.freq!==undefined||o.every!==undefined?{since:today}:{})})]}
+ case'bitir':q=find();if(q.done)return[];return[q.id,q.rep?advance(q):{...q,done:true,doneAt:new Date().toISOString()}];
+ case'yeniden-ac':q=find();return[q.id,{...q,done:false,doneAt:null}];
+ case'sil':q=find();return[q.id,null];
+ case'sabitle':q=find();return[q.id,{...q,pin:Date.now()}];
+ case'madde-ekle':q=find();return[q.id,{...q,steps:[...(q.steps||[]),...(Array.isArray(c.maddeler)?c.maddeler:[]).map(item).filter(x=>x.t)].slice(0,100)}];
+ case'madde-isaretle':{q=find();const i=step(q);return[q.id,{...q,steps:q.steps.map((x,j)=>j===i?{...x,ok:c.ok!==false,at:Date.now()}:x)}]}
+ case'madde-sil':{q=find();const i=step(q);return[q.id,{...q,steps:q.steps.filter((_,j)=>j!==i)}]}
+ case'gun':{if(!okDay(c.tarih)||c.tarih>today)throw Error('tarih geçersiz');const o=dnotes.get(c.tarih)||{};
+  return['day-'+c.tarih,{type:'day',title:String(c.title??o.title??'').trim().slice(0,160),note:String(c.note??o.note??'').trim().slice(0,8000)}]}
+ }throw Error('bilinmeyen komut')}
+let boxed=0,boxing=false;
+async function inbox(){
+ if(!sc||boxing||!navigator.onLine||Date.now()-boxed<15000)return;boxed=Date.now();boxing=true;
+ try{const r=await call('gelen');if(!r.ok||!r.dosyalar?.length)return;
+  const undo=new Map(),ids=[];let n=0,bad=0;
+  for(const f of r.dosyalar){ids.push(f.id);if(read()._cmd?.[f.id])continue;
+   let l=[];try{const j=JSON.parse(f.metin.replace(/^\ufeff/,''));l=Array.isArray(j)?j:Array.isArray(j.komutlar)?j.komutlar:[j]}catch{bad++}
+   for(let i=0;i<l.length&&i<50;i++)try{const out=command(l[i]||{},'c-'+String(f.id).replace(/[^\w-]/g,'').slice(0,50)+'-'+i);if(!out.length)continue;const[k,v]=out;
+    const isDay=k.startsWith('day-'),old=isDay?dnotes.get(k.slice(4)):quests.get(k);if(!undo.has(k))undo.set(k,old||null);
+    if(v&&v.pin&&!isDay)for(const o of[...quests.values()])if(o.pin&&o.id!==k){if(!undo.has(o.id))undo.set(o.id,o);const{pin:_,...x}=o;await put(o.id,x)}
+    await(isDay?putDay(k.slice(4),v):put(k,v));n++}catch{bad++}
+   const m=read();m._cmd=m._cmd||{};m._cmd[f.id]=Date.now();for(const k in m._cmd)if(Date.now()-m._cmd[k]>60*DAY)delete m._cmd[k];store(m)}
+  await call('gelen-bitti',{ids});
+  if(n||bad)toast([n?"Claude'dan "+n+' değişiklik geldi.':'',bad?bad+' komut uygulanamadı.':''].filter(Boolean).join(' '),n?()=>{for(const[k,v]of undo)quiet(k.startsWith('day-')?putDay(k.slice(4),v):put(k,v))}:null)}
+ catch{}finally{boxing=false}}
+function wake(){inbox().finally(settle)}
+function settle(){if(sc&&navigator.onLine&&(sc.dirty||Date.now()-(sc.last||0)>DAY))backup();else{status();pull()}}
+// Açılışta Drive'da başka bir kopyanın değişikliği varsa alır ve birleştirir.
+let pulled=0;
+async function pull(){if(!sc||busy||!navigator.onLine||Date.now()-pulled<15000)return;pulled=Date.now();busy=true;let again=false;
+ try{const p=await call('ping');if(p.ok&&p.rev!==sc.rev){const c=await call('load');if(c.ok&&c.data){const o=await unseal(c.data,sc.key),n=heal(o);sc.rev=c.rev;again=!alike(read(),o);if(again)sc.dirty=true;else sc.last=Date.now();
+  if(n){savePlan();toast('Diğer kopyadan '+n+' değişiklik alındı.')}}}}catch{}
+ busy=false;keep();status();if(again||sc.dirty)backup()}
 addEventListener('online',wake);addEventListener('offline',status);
 document.addEventListener('visibilitychange',()=>{if(state!=='ok')return;if(document.hidden){if(sc?.dirty&&navigator.onLine)backup()}else{render();wake()}});
 
